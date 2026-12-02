@@ -1,0 +1,1959 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>高雄垃圾車地圖</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{
+  --ground:#eef0ea; --panel:#ffffff; --ink:#1d2421; --muted:#5f6b66; --line:#d6dbd5; --accent:#1f6f5c; --chip:#f3f5f1;
+  --gray:#a9b0ab;
+  --font:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  --num:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ground:#1b201e;--panel:#252b28;--ink:#e8ece9;--muted:#a4afa9;--line:#3a423e;--accent:#6cc4a8;--chip:#2e3532;--gray:#6d756f;color-scheme:dark}}
+:root[data-theme="dark"]{--ground:#1b201e;--panel:#252b28;--ink:#e8ece9;--muted:#a4afa9;--line:#3a423e;--accent:#6cc4a8;--chip:#2e3532;--gray:#6d756f;color-scheme:dark}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--ground);color:var(--ink);font-family:var(--font);font-size:16px;overflow:hidden}
+#map{position:fixed;inset:0;background:var(--ground)}
+.leaflet-container{background:var(--ground);font-family:var(--font)}
+.pal-a .leaflet-tile-pane{filter:grayscale(1) brightness(1.08) contrast(.85)}
+.pal-b .leaflet-tile-pane{filter:sepia(.35) saturate(.6) brightness(1.04)}
+.pal-c .leaflet-tile-pane{filter:saturate(.25) brightness(.98) contrast(1.05)}
+.top{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:1000;padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));padding-block:10px 0;display:grid;gap:8px;pointer-events:none}
+.top>*{pointer-events:auto}
+.row{display:flex;gap:8px;align-items:center;min-width:0}
+.search{flex:1;min-width:0;display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.search input{flex:1;min-width:0;min-height:44px;border:0;background:transparent;color:var(--ink);font:inherit;padding:10px 12px;outline:none}
+.search button,.btn{border:0;background:transparent;color:var(--accent);font:inherit;font-weight:600;padding:0 12px;min-height:44px;min-width:44px;cursor:pointer}
+.btn-solid{background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;color:var(--ink);font:inherit;box-shadow:0 2px 10px rgba(0,0,0,.12);cursor:pointer;white-space:nowrap}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.seg button{border:0;background:transparent;color:var(--muted);font:inherit;padding:6px 12px;min-height:44px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--panel);font-weight:600}
+.timechip{margin-left:auto}
+.leaflet-bottom{bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+.round{width:44px;padding:0;font-size:18px;margin-left:auto}
+.more{display:grid;gap:8px}
+.top .more{pointer-events:auto}
+.handle{all:unset;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:15px}
+.handle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.note{justify-self:start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px;color:var(--muted);box-shadow:0 2px 10px rgba(0,0,0,.1)}
+.lab{font-size:13px;color:var(--muted);letter-spacing:.02em}
+.track{position:relative;height:34px;margin:4px 22px 0;touch-action:none}
+.bar{position:absolute;left:0;right:0;top:12px;height:10px;border-radius:5px}
+.thumb{position:absolute;top:-5px;width:44px;height:44px;margin-left:-22px;border-radius:8px;background:var(--panel);border:2px solid var(--ink);font-size:13px;font-weight:700;display:grid;place-items:center;cursor:grab;color:var(--ink);touch-action:none}
+.thumb:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ticks{display:flex;justify-content:space-between;margin:0 22px;font:13px var(--num);color:var(--muted)}
+.radius{display:flex;gap:10px;align-items:center}
+.radius input{flex:1;min-width:0;accent-color:var(--accent)}
+.radius output{font:13px var(--num);min-width:54px;text-align:right}
+.legend{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:44px;font-size:13px;color:var(--muted);cursor:pointer;background:transparent;border:0;padding:0;font-family:inherit;text-align:left}
+.sw{display:inline-block;width:18px;height:8px;border-radius:4px}
+.legend-full{font-size:15px;color:var(--ink);display:grid;gap:4px}
+.legend-full div{display:flex;gap:8px;align-items:center}
+.foot{font-size:13px;color:var(--muted);line-height:1.55}
+.status{font-size:15px}
+.timepanel{display:grid;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 2px 10px rgba(0,0,0,.12);justify-self:end}
+.timepanel select,.timepanel input{font:inherit;min-height:44px;padding:4px 6px;background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+.samples{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.samples a{padding:6px 12px;border-radius:9px;background:var(--panel);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
+.samples a[aria-current="true"]{background:var(--ink);color:var(--panel)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--ink)}
+.leaflet-popup-content{margin:12px 14px;font-size:15px}
+.pop h3{margin:0 0 4px;font-size:18px;text-wrap:balance}
+.pop .tags{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.tag{font-size:13px;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--ink)}
+.pop .hint{color:var(--muted);font-size:13px;margin:4px 0}
+.tt{max-height:200px;overflow:auto;margin:6px 0;border-top:1px solid var(--line)}
+.tt div{display:grid;grid-template-columns:50px 1fr auto;gap:6px;padding:5px 0;border-bottom:1px solid var(--line);font-size:15px;align-items:start}
+.tt .t{font:15px var(--num);font-variant-numeric:tabular-nums}
+.tt .past{opacity:.45}
+.tt .in{font-size:13px;color:var(--accent)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.nav{display:grid;gap:6px;margin-top:8px}
+.nav a{display:block;text-align:center;padding:12px 9px;border-radius:10px;background:var(--ink);color:var(--panel);text-decoration:none;font-weight:600}
+.nav a.alt{background:var(--chip);color:var(--ink)}
+.nav small{color:var(--muted);font-size:13px}
+.lm{position:absolute;transform:translate(-50%,-50%);font:700 9px var(--font);width:14px;height:14px;border-radius:4px;display:grid;place-items:center;color:#fff;border:1px solid rgba(255,255,255,.8);opacity:.7}
+.lm-c{background:#7d97b8}.lm-g{background:#9a8fc0}
+#map.lmz-mid .lm{width:7px;height:7px;border-radius:50%;font-size:0;opacity:.6}
+#map.lmz-far .lm{display:none}
+.navfirst{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px}
+.navfirst .lab{flex-basis:100%}
+.leaflet-container .nav a{color:var(--panel)}.leaflet-container .nav a.alt{color:var(--ink)}
+.navfirst button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:10px;font:inherit;cursor:pointer}
+.navfirst button[aria-pressed="true"]{background:var(--accent);color:var(--panel);font-weight:600}
+.navfirst button:disabled{opacity:.45;cursor:not-allowed}
+.warn{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
+.warn>div{background:var(--panel);color:var(--ink);border-radius:16px;padding:20px;max-width:360px;width:100%;font-size:15px;line-height:1.5;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.warn b{font-size:18px;display:block;margin-bottom:6px}
+.warn button{margin-top:14px;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--accent);color:var(--panel);font:600 15px var(--font);cursor:pointer}
+
+.wdrow{display:flex;gap:4px;justify-self:start}
+.wdrow button{width:44px;height:44px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font:600 15px var(--font);box-shadow:0 2px 8px rgba(0,0,0,.1);cursor:pointer;padding:0}
+.wdrow button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.tmchoose{position:fixed;z-index:1600;top:calc(62px + env(safe-area-inset-top,0px));left:12px;width:min(260px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.tmchoose button{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 15px var(--font);cursor:pointer}
+.tmchoose button.pri{background:var(--accent);color:var(--panel);border:0}
+.tbar{position:fixed;z-index:900;right:0;top:calc(150px + env(safe-area-inset-top,0px));bottom:calc(110px + env(safe-area-inset-bottom,0px));width:60px;touch-action:none;cursor:ns-resize}
+.tbar .rail{position:absolute;right:22px;top:0;bottom:0;width:6px;border-radius:3px;background:rgba(95,107,102,.45)}
+.tbar .tks span{position:absolute;right:34px;transform:translateY(-50%);font:13px var(--num);color:var(--muted);text-shadow:0 0 3px var(--panel)}
+.tbar .hd{position:absolute;right:4px;transform:translateY(-50%);background:var(--accent);color:var(--panel);border-radius:10px;padding:6px 8px;font:700 15px var(--num);box-shadow:0 2px 6px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap}
+.tbar:focus-visible{outline:2px solid var(--accent)}
+.card{box-sizing:border-box;position:fixed;z-index:1500;left:0;right:0;bottom:0;max-height:40vh;overflow:auto;background:var(--panel);color:var(--ink);border-radius:16px 16px 0 0;box-shadow:0 -4px 18px rgba(0,0,0,.2);padding:12px max(16px,env(safe-area-inset-left,0px)) calc(12px + env(safe-area-inset-bottom,0px));font-size:15px}
+.card .x{position:sticky;top:0;float:right;width:44px;height:44px;margin:-8px -8px 0 0;border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer}
+.card .pop h3{font-size:18px;margin:4px 0}
+.card .tt{max-height:none}
+.pastbtn{all:unset;display:block;min-height:44px;line-height:44px;color:var(--muted);font-size:13px;cursor:pointer}
+.chasebox summary{min-height:44px;line-height:44px;color:var(--muted);font-size:13px;cursor:pointer}
+#locBtn[data-loc="busy"]{animation:locpulse 1s ease-in-out infinite;border-color:var(--accent);color:var(--accent)}
+#locBtn[data-loc="ok"]{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+#locBtn[data-loc="off"]{color:var(--gray);background:var(--chip)}
+@keyframes locpulse{50%{opacity:.35}}
+
+:root{--c-find:#1f6f5c;--c-chase:#c8641e;--c-now:#2b5ea7;--c-set:#6b4aa5}
+.topbar{display:flex;align-items:flex-start;gap:8px}
+.topbar .decks{flex:1;display:flex;justify-content:center;gap:10px;min-width:0}
+.topbar .round{margin-left:0}
+#topToggle{width:44px;padding:0;font-size:20px}
+.deck{all:unset;position:relative;width:98px;height:68px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.deck:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:12px}
+.deck .bk,.deck .fr{position:absolute;box-sizing:border-box;border-radius:11px;color:#fff;transition:transform .3s ease,opacity .3s ease}
+.deck .bk{left:12px;top:0;width:86px;height:40px;padding:3px 8px;font:700 13px var(--font);text-align:right;box-shadow:0 2px 6px rgba(0,0,0,.22)}
+.deck .fr{left:0;top:22px;width:86px;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 18px/1.1 var(--font);box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.deck .fr small{font:700 13px var(--num);opacity:.95;margin-top:2px}
+.deck.swap .fr{transform:translate(12px,-22px) scale(.92);opacity:.6}
+.deck.swap .bk{transform:translate(-12px,22px)}
+.deck.lock .bk{display:none}
+.deck.lock .fr{filter:saturate(.35)}
+.k-find{background:var(--c-find)}.k-chase{background:var(--c-chase)}.k-now{background:var(--c-now)}.k-set{background:var(--c-set)}
+.start{position:fixed;inset:0;z-index:2500;background:rgba(20,28,25,.58);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px}
+.start h2{margin:0 0 4px;color:#fff;font:700 18px var(--font)}
+.start .big{all:unset;box-sizing:border-box;width:min(280px,86vw);min-height:116px;border-radius:18px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:800 30px var(--font);box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;text-align:center}
+.start .big small{font:500 15px var(--font);opacity:.92}
+.start .big:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.start .big.k-find{background:var(--c-find)}.start .big.k-chase{background:var(--c-chase)}.start .big.k-now{background:var(--c-now)}.start .big.k-set{background:var(--c-set)}
+.fly{position:fixed;z-index:2600;border-radius:18px;transition:all .3s ease;pointer-events:none}
+.drawer-bg{position:fixed;inset:0;z-index:1700;background:rgba(0,0,0,.28)}
+.drawer{position:fixed;z-index:1800;top:0;left:0;bottom:0;width:min(330px,86vw);background:var(--panel);color:var(--ink);box-shadow:4px 0 18px rgba(0,0,0,.3);overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px;align-content:start;box-sizing:border-box}
+.drawer .hd2{display:flex;align-items:center;justify-content:space-between}
+.drawer .hd2 b{font-size:18px}
+.drawer .hd2 button{width:44px;height:44px;border:0;background:transparent;color:var(--muted);font-size:20px;cursor:pointer}
+.drawer .sec{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.drawer .search{box-shadow:none}
+.drawer .wdrow{justify-self:stretch}
+.drawer .wdrow button{flex:1;width:auto;box-shadow:none}
+.drawer .seg{box-shadow:none;align-self:start}
+.drawer .seg button{flex:1}
+.recbtn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 15px var(--font);cursor:pointer;text-align:left;padding:8px 12px}
+.recbtn[aria-pressed="true"]{background:#e0a400;border-color:#e0a400;color:#1d2421}
+.statuspill{position:fixed;z-index:950;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom,0px));background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;max-width:calc(100vw - 120px);overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+@media (prefers-reduced-motion: reduce){#locBtn[data-loc="busy"]{animation:none;border:2px dashed var(--accent)}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+<style>
+.leaflet-pane,
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-tile-container,
+.leaflet-pane > svg,
+.leaflet-pane > canvas,
+.leaflet-zoom-box,
+.leaflet-image-layer,
+.leaflet-layer {
+	position: absolute;
+	left: 0;
+	top: 0;
+	}
+.leaflet-container {
+	overflow: hidden;
+	}
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	-webkit-user-select: none;
+	   -moz-user-select: none;
+	        user-select: none;
+	  -webkit-user-drag: none;
+	}
+.leaflet-tile::selection {
+	background: transparent;
+}
+.leaflet-safari .leaflet-tile {
+	image-rendering: -webkit-optimize-contrast;
+	}
+.leaflet-safari .leaflet-tile-container {
+	width: 1600px;
+	height: 1600px;
+	-webkit-transform-origin: 0 0;
+	}
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	display: block;
+	}
+.leaflet-container .leaflet-overlay-pane svg {
+	max-width: none !important;
+	max-height: none !important;
+	}
+.leaflet-container .leaflet-marker-pane img,
+.leaflet-container .leaflet-shadow-pane img,
+.leaflet-container .leaflet-tile-pane img,
+.leaflet-container img.leaflet-image-layer,
+.leaflet-container .leaflet-tile {
+	max-width: none !important;
+	max-height: none !important;
+	width: auto;
+	padding: 0;
+	}
+
+.leaflet-container img.leaflet-tile {
+		mix-blend-mode: plus-lighter;
+}
+
+.leaflet-container.leaflet-touch-zoom {
+	-ms-touch-action: pan-x pan-y;
+	touch-action: pan-x pan-y;
+	}
+.leaflet-container.leaflet-touch-drag {
+	-ms-touch-action: pinch-zoom;
+		touch-action: none;
+	touch-action: pinch-zoom;
+}
+.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom {
+	-ms-touch-action: none;
+	touch-action: none;
+}
+.leaflet-container {
+	-webkit-tap-highlight-color: transparent;
+}
+.leaflet-container a {
+	-webkit-tap-highlight-color: rgba(51, 181, 229, 0.4);
+}
+.leaflet-tile {
+	filter: inherit;
+	visibility: hidden;
+	}
+.leaflet-tile-loaded {
+	visibility: inherit;
+	}
+.leaflet-zoom-box {
+	width: 0;
+	height: 0;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	z-index: 800;
+	}
+.leaflet-overlay-pane svg {
+	-moz-user-select: none;
+	}
+
+.leaflet-pane         { z-index: 400; }
+
+.leaflet-tile-pane    { z-index: 200; }
+.leaflet-overlay-pane { z-index: 400; }
+.leaflet-shadow-pane  { z-index: 500; }
+.leaflet-marker-pane  { z-index: 600; }
+.leaflet-tooltip-pane   { z-index: 650; }
+.leaflet-popup-pane   { z-index: 700; }
+
+.leaflet-map-pane canvas { z-index: 100; }
+.leaflet-map-pane svg    { z-index: 200; }
+
+.leaflet-vml-shape {
+	width: 1px;
+	height: 1px;
+	}
+.lvml {
+	behavior: url(#default#VML);
+	display: inline-block;
+	position: absolute;
+	}
+
+
+
+.leaflet-control {
+	position: relative;
+	z-index: 800;
+	pointer-events: visiblePainted; 	pointer-events: auto;
+	}
+.leaflet-top,
+.leaflet-bottom {
+	position: absolute;
+	z-index: 1000;
+	pointer-events: none;
+	}
+.leaflet-top {
+	top: 0;
+	}
+.leaflet-right {
+	right: 0;
+	}
+.leaflet-bottom {
+	bottom: 0;
+	}
+.leaflet-left {
+	left: 0;
+	}
+.leaflet-control {
+	float: left;
+	clear: both;
+	}
+.leaflet-right .leaflet-control {
+	float: right;
+	}
+.leaflet-top .leaflet-control {
+	margin-top: 10px;
+	}
+.leaflet-bottom .leaflet-control {
+	margin-bottom: 10px;
+	}
+.leaflet-left .leaflet-control {
+	margin-left: 10px;
+	}
+.leaflet-right .leaflet-control {
+	margin-right: 10px;
+	}
+
+
+
+.leaflet-fade-anim .leaflet-popup {
+	opacity: 0;
+	-webkit-transition: opacity 0.2s linear;
+	   -moz-transition: opacity 0.2s linear;
+	        transition: opacity 0.2s linear;
+	}
+.leaflet-fade-anim .leaflet-map-pane .leaflet-popup {
+	opacity: 1;
+	}
+.leaflet-zoom-animated {
+	-webkit-transform-origin: 0 0;
+	    -ms-transform-origin: 0 0;
+	        transform-origin: 0 0;
+	}
+svg.leaflet-zoom-animated {
+	will-change: transform;
+}
+
+.leaflet-zoom-anim .leaflet-zoom-animated {
+	-webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1);
+	   -moz-transition:    -moz-transform 0.25s cubic-bezier(0,0,0.25,1);
+	        transition:         transform 0.25s cubic-bezier(0,0,0.25,1);
+	}
+.leaflet-zoom-anim .leaflet-tile,
+.leaflet-pan-anim .leaflet-tile {
+	-webkit-transition: none;
+	   -moz-transition: none;
+	        transition: none;
+	}
+
+.leaflet-zoom-anim .leaflet-zoom-hide {
+	visibility: hidden;
+	}
+
+
+
+.leaflet-interactive {
+	cursor: pointer;
+	}
+.leaflet-grab {
+	cursor: -webkit-grab;
+	cursor:    -moz-grab;
+	cursor:         grab;
+	}
+.leaflet-crosshair,
+.leaflet-crosshair .leaflet-interactive {
+	cursor: crosshair;
+	}
+.leaflet-popup-pane,
+.leaflet-control {
+	cursor: auto;
+	}
+.leaflet-dragging .leaflet-grab,
+.leaflet-dragging .leaflet-grab .leaflet-interactive,
+.leaflet-dragging .leaflet-marker-draggable {
+	cursor: move;
+	cursor: -webkit-grabbing;
+	cursor:    -moz-grabbing;
+	cursor:         grabbing;
+	}
+
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-image-layer,
+.leaflet-pane > svg path,
+.leaflet-tile-container {
+	pointer-events: none;
+	}
+
+.leaflet-marker-icon.leaflet-interactive,
+.leaflet-image-layer.leaflet-interactive,
+.leaflet-pane > svg path.leaflet-interactive,
+svg.leaflet-image-layer.leaflet-interactive path {
+	pointer-events: visiblePainted; 	pointer-events: auto;
+	}
+
+
+.leaflet-container {
+	background: #ddd;
+	outline-offset: 1px;
+	}
+.leaflet-container a {
+	color: #0078A8;
+	}
+.leaflet-zoom-box {
+	border: 2px dotted #38f;
+	background: rgba(255,255,255,0.5);
+	}
+
+
+.leaflet-container {
+	font-family: "Helvetica Neue", Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	}
+
+
+
+.leaflet-bar {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+	border-radius: 4px;
+	}
+.leaflet-bar a {
+	background-color: #fff;
+	border-bottom: 1px solid #ccc;
+	width: 26px;
+	height: 26px;
+	line-height: 26px;
+	display: block;
+	text-align: center;
+	text-decoration: none;
+	color: black;
+	}
+.leaflet-bar a,
+.leaflet-control-layers-toggle {
+	background-position: 50% 50%;
+	background-repeat: no-repeat;
+	display: block;
+	}
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+	background-color: #f4f4f4;
+	}
+.leaflet-bar a:first-child {
+	border-top-left-radius: 4px;
+	border-top-right-radius: 4px;
+	}
+.leaflet-bar a:last-child {
+	border-bottom-left-radius: 4px;
+	border-bottom-right-radius: 4px;
+	border-bottom: none;
+	}
+.leaflet-bar a.leaflet-disabled {
+	cursor: default;
+	background-color: #f4f4f4;
+	color: #bbb;
+	}
+
+.leaflet-touch .leaflet-bar a {
+	width: 30px;
+	height: 30px;
+	line-height: 30px;
+	}
+.leaflet-touch .leaflet-bar a:first-child {
+	border-top-left-radius: 2px;
+	border-top-right-radius: 2px;
+	}
+.leaflet-touch .leaflet-bar a:last-child {
+	border-bottom-left-radius: 2px;
+	border-bottom-right-radius: 2px;
+	}
+
+
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out {
+	font: bold 18px 'Lucida Console', Monaco, monospace;
+	text-indent: 1px;
+	}
+
+.leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out  {
+	font-size: 22px;
+	}
+
+
+
+.leaflet-control-layers {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+	background: #fff;
+	border-radius: 5px;
+	}
+.leaflet-control-layers-toggle {
+	background-image: url(images/layers.png);
+	width: 36px;
+	height: 36px;
+	}
+.leaflet-retina .leaflet-control-layers-toggle {
+	background-image: url(images/layers-2x.png);
+	background-size: 26px 26px;
+	}
+.leaflet-touch .leaflet-control-layers-toggle {
+	width: 44px;
+	height: 44px;
+	}
+.leaflet-control-layers .leaflet-control-layers-list,
+.leaflet-control-layers-expanded .leaflet-control-layers-toggle {
+	display: none;
+	}
+.leaflet-control-layers-expanded .leaflet-control-layers-list {
+	display: block;
+	position: relative;
+	}
+.leaflet-control-layers-expanded {
+	padding: 6px 10px 6px 6px;
+	color: #333;
+	background: #fff;
+	}
+.leaflet-control-layers-scrollbar {
+	overflow-y: scroll;
+	overflow-x: hidden;
+	padding-right: 5px;
+	}
+.leaflet-control-layers-selector {
+	margin-top: 2px;
+	position: relative;
+	top: 1px;
+	}
+.leaflet-control-layers label {
+	display: block;
+	font-size: 13px;
+	font-size: 1.08333em;
+	}
+.leaflet-control-layers-separator {
+	height: 0;
+	border-top: 1px solid #ddd;
+	margin: 5px -10px 5px -6px;
+	}
+
+.leaflet-default-icon-path { 	background-image: url(images/marker-icon.png);
+	}
+
+
+
+.leaflet-container .leaflet-control-attribution {
+	background: #fff;
+	background: rgba(255, 255, 255, 0.8);
+	margin: 0;
+	}
+.leaflet-control-attribution,
+.leaflet-control-scale-line {
+	padding: 0 5px;
+	color: #333;
+	line-height: 1.4;
+	}
+.leaflet-control-attribution a {
+	text-decoration: none;
+	}
+.leaflet-control-attribution a:hover,
+.leaflet-control-attribution a:focus {
+	text-decoration: underline;
+	}
+.leaflet-attribution-flag {
+	display: inline !important;
+	vertical-align: baseline !important;
+	width: 1em;
+	height: 0.6669em;
+	}
+.leaflet-left .leaflet-control-scale {
+	margin-left: 5px;
+	}
+.leaflet-bottom .leaflet-control-scale {
+	margin-bottom: 5px;
+	}
+.leaflet-control-scale-line {
+	border: 2px solid #777;
+	border-top: none;
+	line-height: 1.1;
+	padding: 2px 5px 1px;
+	white-space: nowrap;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	background: rgba(255, 255, 255, 0.8);
+	text-shadow: 1px 1px #fff;
+	}
+.leaflet-control-scale-line:not(:first-child) {
+	border-top: 2px solid #777;
+	border-bottom: none;
+	margin-top: -2px;
+	}
+.leaflet-control-scale-line:not(:first-child):not(:last-child) {
+	border-bottom: 2px solid #777;
+	}
+
+.leaflet-touch .leaflet-control-attribution,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	box-shadow: none;
+	}
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	border: 2px solid rgba(0,0,0,0.2);
+	background-clip: padding-box;
+	}
+
+
+
+.leaflet-popup {
+	position: absolute;
+	text-align: center;
+	margin-bottom: 20px;
+	}
+.leaflet-popup-content-wrapper {
+	padding: 1px;
+	text-align: left;
+	border-radius: 12px;
+	}
+.leaflet-popup-content {
+	margin: 13px 24px 13px 20px;
+	line-height: 1.3;
+	font-size: 13px;
+	font-size: 1.08333em;
+	min-height: 1px;
+	}
+.leaflet-popup-content p {
+	margin: 17px 0;
+	margin: 1.3em 0;
+	}
+.leaflet-popup-tip-container {
+	width: 40px;
+	height: 20px;
+	position: absolute;
+	left: 50%;
+	margin-top: -1px;
+	margin-left: -20px;
+	overflow: hidden;
+	pointer-events: none;
+	}
+.leaflet-popup-tip {
+	width: 17px;
+	height: 17px;
+	padding: 1px;
+
+	margin: -10px auto 0;
+	pointer-events: auto;
+
+	-webkit-transform: rotate(45deg);
+	   -moz-transform: rotate(45deg);
+	    -ms-transform: rotate(45deg);
+	        transform: rotate(45deg);
+	}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+	background: white;
+	color: #333;
+	box-shadow: 0 3px 14px rgba(0,0,0,0.4);
+	}
+.leaflet-container a.leaflet-popup-close-button {
+	position: absolute;
+	top: 0;
+	right: 0;
+	border: none;
+	text-align: center;
+	width: 24px;
+	height: 24px;
+	font: 16px/24px Tahoma, Verdana, sans-serif;
+	color: #757575;
+	text-decoration: none;
+	background: transparent;
+	}
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus {
+	color: #585858;
+	}
+.leaflet-popup-scrolled {
+	overflow: auto;
+	}
+
+.leaflet-oldie .leaflet-popup-content-wrapper {
+	-ms-zoom: 1;
+	}
+.leaflet-oldie .leaflet-popup-tip {
+	width: 24px;
+	margin: 0 auto;
+
+	-ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)";
+	filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678);
+	}
+
+.leaflet-oldie .leaflet-control-zoom,
+.leaflet-oldie .leaflet-control-layers,
+.leaflet-oldie .leaflet-popup-content-wrapper,
+.leaflet-oldie .leaflet-popup-tip {
+	border: 1px solid #999;
+	}
+
+
+
+.leaflet-div-icon {
+	background: #fff;
+	border: 1px solid #666;
+	}
+
+
+.leaflet-tooltip {
+	position: absolute;
+	padding: 6px;
+	background-color: #fff;
+	border: 1px solid #fff;
+	border-radius: 3px;
+	color: #222;
+	white-space: nowrap;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+	pointer-events: none;
+	box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+	}
+.leaflet-tooltip.leaflet-interactive {
+	cursor: pointer;
+	pointer-events: auto;
+	}
+.leaflet-tooltip-top:before,
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	position: absolute;
+	pointer-events: none;
+	border: 6px solid transparent;
+	background: transparent;
+	content: "";
+	}
+
+
+.leaflet-tooltip-bottom {
+	margin-top: 6px;
+}
+.leaflet-tooltip-top {
+	margin-top: -6px;
+}
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-top:before {
+	left: 50%;
+	margin-left: -6px;
+	}
+.leaflet-tooltip-top:before {
+	bottom: 0;
+	margin-bottom: -12px;
+	border-top-color: #fff;
+	}
+.leaflet-tooltip-bottom:before {
+	top: 0;
+	margin-top: -12px;
+	margin-left: -6px;
+	border-bottom-color: #fff;
+	}
+.leaflet-tooltip-left {
+	margin-left: -6px;
+}
+.leaflet-tooltip-right {
+	margin-left: 6px;
+}
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	top: 50%;
+	margin-top: -6px;
+	}
+.leaflet-tooltip-left:before {
+	right: 0;
+	margin-right: -12px;
+	border-left-color: #fff;
+	}
+.leaflet-tooltip-right:before {
+	left: 0;
+	margin-left: -12px;
+	border-right-color: #fff;
+	}
+
+
+@media print {
+		.leaflet-control {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+		}
+	}
+</style>
+
+</head><body>
+<div id="map" role="application" aria-label="垃圾車地圖"></div>
+
+<div class="top">
+  <div class="topbar">
+    <button class="btn-solid" id="topToggle" type="button" aria-expanded="false" aria-controls="drawer" aria-label="設定">☰</button>
+    <div class="decks">
+      <button type="button" class="deck" id="deckMode" aria-label="模式"></button>
+      <button type="button" class="deck" id="deckTime" aria-label="時間"></button>
+    </div>
+    <button class="btn-solid round" id="locBtn" type="button" aria-label="用我的位置" data-loc="idle">◎</button>
+  </div>
+  <div class="note" id="msg" hidden></div>
+  <div class="samples" id="samples" hidden></div>
+</div>
+
+<div class="start" id="start" role="dialog" aria-modal="true" aria-label="開始" hidden></div>
+
+<div class="tbar" id="tbar" role="slider" tabindex="0" aria-label="自由設定的時間" aria-valuemin="0" aria-valuemax="1430" hidden>
+  <div class="rail"></div><div class="tks" id="tbTicks"></div><div class="hd" id="tbHd"></div>
+</div>
+
+<div class="card" id="card" role="dialog" aria-label="路線" hidden><button type="button" class="x" id="cardX" aria-label="關閉">×</button><div id="cardBody"></div></div>
+
+<div class="statuspill" id="status" aria-live="polite"></div>
+<div class="drawer-bg" id="drawerBg" hidden></div>
+<aside class="drawer" id="drawer" aria-label="設定" hidden>
+  <div class="hd2"><b>設定</b><button type="button" id="drawerX" aria-label="關閉設定">×</button></div>
+  <div class="sec">
+    <div class="lab">地址、路名或地標</div>
+    <form class="search" id="searchForm">
+      <input id="addr" type="search" placeholder="例：漢神巨蛋、翠華路649號" aria-label="地址或路名" autocomplete="off">
+      <button type="submit">找</button>
+    </form>
+  </div>
+  <div class="sec">
+    <button type="button" class="recbtn" id="recBtn" aria-pressed="false">♻ 找回收：只顯示今天有收資源回收的路線</button>
+  </div>
+  <div class="sec">
+    <div class="lab">時間</div>
+    <div class="seg" role="group" aria-label="時間" style="display:flex">
+      <button type="button" data-tm="now" aria-pressed="true">現在</button>
+      <button type="button" data-tm="set" aria-pressed="false">自由設定</button>
+    </div>
+    <div class="wdrow" id="wdRow" role="group" aria-label="星期" hidden></div>
+    <div class="lab" id="tmHint"></div>
+  </div>
+  <div class="sec">
+    <div class="lab" id="spanLab">還有多久到（拖三個點調顏色）</div>
+    <div class="track" id="track"><div class="bar" id="bar"></div></div>
+    <div class="ticks" id="ticks"></div>
+  </div>
+  <div class="sec">
+    <div class="radius"><span class="lab">半徑</span><input id="rad" type="range" min="0.5" max="5" step="0.5" value="2" aria-label="半徑（公里）"><output id="radOut">2 公里</output></div>
+  </div>
+  <div class="sec">
+    <button class="legend" id="legend" type="button" aria-expanded="false"></button>
+    <div class="legend-full" id="legendFull" hidden></div>
+    <button class="legend" id="aboutBtn" type="button" aria-expanded="false">資料來源與隱私說明 ▾</button>
+    <div class="foot" id="foot" hidden></div>
+  </div>
+</aside>
+
+<script type="application/json" id="data">{"city":"高雄市","source":"高雄市政府環境保護局 清潔車便民查詢系統（首頁公開查詢結果）：左營區","districts":["左營區"],"routes":[{"id":"KH-左營區-640-N6-1","district":"左營區","area":"640-N6","trip":"1","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"翠華路649號前","start":"16:06","end":"16:10","lat":22.684855,"lng":120.302927,"village":"尾北里","src":"市府","cid":"25594"},{"seq":2,"name":"左營大路740巷口","start":"16:17","end":"16:21","lat":22.693293,"lng":120.299052,"village":"屏山里","src":"市府","cid":"11966"},{"seq":3,"name":"左營大路822巷口","start":"16:22","end":"16:24","lat":22.69471,"lng":120.299983,"village":"屏山里","src":"市府","cid":"12991"},{"seq":4,"name":"左營大路846號前","start":"16:24","end":"16:27","lat":22.695211,"lng":120.30051,"village":"屏山里","src":"市府","cid":"18397"},{"seq":5,"name":"左營大路884號前","start":"16:27","end":"16:29","lat":22.695909,"lng":120.300948,"village":"屏山里","src":"市府","cid":"806"},{"seq":6,"name":"左營大路928巷口","start":"16:30","end":"16:33","lat":22.696737,"lng":120.301418,"village":"屏山里","src":"市府","cid":"3748"},{"seq":7,"name":"屏山新村34號路口","start":"16:34","end":"16:38","lat":22.69514,"lng":120.301736,"village":"祥和里","src":"市府","cid":"16548"},{"seq":8,"name":"海功東路123號","start":"16:42","end":"16:44","lat":22.693497,"lng":120.299976,"village":"屏山里","src":"市府","cid":"25383"},{"seq":9,"name":"翠明路181號","start":"16:44","end":"16:47","lat":22.692443,"lng":120.300381,"village":"屏山里","src":"市府","cid":"23738"},{"seq":10,"name":"翠明路與菜公路136巷口","start":"16:48","end":"16:50","lat":22.691566,"lng":120.30079,"village":"屏山里","src":"市府","cid":"16628"},{"seq":11,"name":"站前北一路9號","start":"16:54","end":"16:56","lat":22.689387,"lng":120.306076,"village":"尾北里","src":"市府","cid":"7038"},{"seq":12,"name":"站前路5號(鐵路工程局)","start":"16:58","end":"17:00","lat":22.691507,"lng":120.310284,"village":"尾北里","src":"市府","cid":"12885","garbage_days":[1,2,4,5]}]},{"id":"KH-左營區-640-N6-2","district":"左營區","area":"640-N6","trip":"2","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"軍校路622巷口","start":"18:27","end":"18:30","lat":22.705854,"lng":120.29292,"village":"莒光里","src":"市府","cid":"11090"},{"seq":2,"name":"軍校路626巷2弄口","start":"18:31","end":"18:33","lat":22.70597,"lng":120.293277,"village":"莒光里","src":"市府","cid":"6119"},{"seq":3,"name":"和光街36巷口","start":"18:33","end":"18:36","lat":22.706553,"lng":120.293729,"village":"莒光里","src":"市府","cid":"24938"},{"seq":4,"name":"和光街56巷4弄口","start":"18:38","end":"18:39","lat":22.706725,"lng":120.294169,"village":"莒光里","src":"市府","cid":"27534"},{"seq":5,"name":"和光街56巷34弄口","start":"18:39","end":"18:40","lat":22.70629,"lng":120.29484,"village":"莒光里","src":"市府","cid":"20461"},{"seq":6,"name":"和光街56巷46弄口","start":"18:40","end":"18:41","lat":22.705892,"lng":120.294995,"village":"莒光里","src":"市府","cid":"28178"},{"seq":7,"name":"和光街56巷58號","start":"18:41","end":"18:44","lat":22.705543,"lng":120.295073,"village":"莒光里","src":"市府","cid":"2694"},{"seq":8,"name":"軍校路622巷19弄與和光街24巷交叉口","start":"18:45","end":"18:46","lat":22.705815,"lng":120.294191,"village":"莒光里","src":"市府","cid":"21228"},{"seq":9,"name":"和光街24巷56號前","start":"18:46","end":"18:49","lat":22.705543,"lng":120.294572,"village":"莒光里","src":"市府","cid":"20292"},{"seq":10,"name":"和光街68巷15弄口","start":"18:50","end":"18:53","lat":22.706735,"lng":120.294765,"village":"莒光里","src":"市府","cid":"1320"},{"seq":11,"name":"和光街68巷39弄口","start":"18:53","end":"18:55","lat":22.706082,"lng":120.295704,"village":"莒光里","src":"市府","cid":"14546"},{"seq":12,"name":"和光街88巷口(教會)","start":"18:55","end":"18:57","lat":22.706003,"lng":120.296648,"village":"莒光里","src":"市府","cid":"6742"},{"seq":13,"name":"和光街88巷88號前","start":"18:57","end":"19:00","lat":22.706344,"lng":120.296031,"village":"莒光里","src":"市府","cid":"2258"},{"seq":14,"name":"和光街106巷59號前","start":"19:00","end":"19:03","lat":22.706503,"lng":120.296465,"village":"莒光里","src":"市府","cid":"7195"},{"seq":15,"name":"和光街106巷18號前","start":"19:05","end":"19:08","lat":22.707453,"lng":120.29503,"village":"莒光里","src":"市府","cid":"1919"},{"seq":16,"name":"後昌路625巷口","start":"19:10","end":"19:17","lat":22.708051,"lng":120.298955,"village":"莒光里","src":"市府","cid":"1217"},{"seq":17,"name":"後昌路599巷口","start":"19:17","end":"19:20","lat":22.70788,"lng":120.29951,"village":"光輝里","src":"市府","cid":"10268"}]},{"id":"KH-左營區-640-N6-3","district":"左營區","area":"640-N6","trip":"3","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"後昌路677巷與和光街198巷口","start":"20:30","end":"20:34","lat":22.708185,"lng":120.297402,"village":"光輝里","src":"市府","cid":"5054"},{"seq":2,"name":"後昌路677巷與和光街166巷口","start":"20:35","end":"20:39","lat":22.707769,"lng":120.296962,"village":"光輝里","src":"市府","cid":"7850"},{"seq":3,"name":"後昌路677巷與和光街143巷口","start":"20:40","end":"20:42","lat":22.707423,"lng":120.296683,"village":"光輝里","src":"市府","cid":"16554"},{"seq":4,"name":"後昌路677巷與和光街106巷口","start":"20:42","end":"20:45","lat":22.706964,"lng":120.296311,"village":"光輝里","src":"市府","cid":"6038"},{"seq":5,"name":"和光街134巷口","start":"20:47","end":"20:50","lat":22.707957,"lng":120.295159,"village":"光輝里","src":"市府","cid":"7968"},{"seq":6,"name":"和光街166巷口","start":"20:50","end":"20:51","lat":22.708468,"lng":120.295765,"village":"光輝里","src":"市府","cid":"315"},{"seq":7,"name":"和光街182巷口","start":"20:51","end":"20:52","lat":22.709096,"lng":120.296307,"village":"光輝里","src":"市府","cid":"25737"},{"seq":8,"name":"和光街198巷口","start":"20:52","end":"20:55","lat":22.708821,"lng":120.296018,"village":"光輝里","src":"市府","cid":"26432"},{"seq":9,"name":"後昌路729號前","start":"20:56","end":"20:58","lat":22.709287,"lng":120.297109,"village":"光輝里","src":"市府","cid":"22680"},{"seq":10,"name":"後昌路701號前","start":"20:58","end":"21:00","lat":22.708927,"lng":120.297426,"village":"光輝里","src":"市府","cid":"27318"},{"seq":11,"name":"後昌路643巷20弄口","start":"21:01","end":"21:03","lat":22.70771,"lng":120.297959,"village":"光輝里","src":"市府","cid":"10258"},{"seq":12,"name":"後昌路643巷34弄口","start":"21:03","end":"21:04","lat":22.707423,"lng":120.29782,"village":"光輝里","src":"市府","cid":"20470"},{"seq":13,"name":"後昌路643巷與和光街152巷口","start":"21:04","end":"21:06","lat":22.707003,"lng":120.297534,"village":"光輝里","src":"市府","cid":"6706"},{"seq":14,"name":"軍校路626巷2弄口","start":"21:08","end":"21:09","lat":22.705964,"lng":120.293269,"village":"光輝里","src":"市府","cid":"10382"},{"seq":15,"name":"軍校路553號(海軍總醫院宿舍)","start":"21:13","end":"21:17","lat":22.702613,"lng":120.291706,"village":"合群里","src":"市府","cid":"5643"},{"seq":16,"name":"左營大路657巷口","start":"21:22","end":"21:25","lat":22.692845,"lng":120.298572,"village":"進學里","src":"市府","cid":"20239"},{"seq":17,"name":"左營大路599巷口","start":"21:25","end":"21:27","lat":22.692022,"lng":120.298099,"village":"進學里","src":"市府","cid":"14811"},{"seq":18,"name":"左營大路547巷口","start":"21:27","end":"21:29","lat":22.69095,"lng":120.297119,"village":"進學里","src":"市府","cid":"5787"},{"seq":19,"name":"左營大路513巷口","start":"21:29","end":"21:31","lat":22.690602,"lng":120.296546,"village":"進學里","src":"市府","cid":"8966"},{"seq":20,"name":"實踐路20巷口(公賣局)","start":"21:32","end":"21:35","lat":22.690285,"lng":120.294169,"village":"進學里","src":"市府","cid":"13910"},{"seq":21,"name":"軍校路180巷口","start":"21:36","end":"21:38","lat":22.692378,"lng":120.292399,"village":"進學里","src":"市府","cid":"11514"},{"seq":22,"name":"軍校路228巷口","start":"21:38","end":"21:39","lat":22.69324,"lng":120.292488,"village":"進學里","src":"市府","cid":"16262"},{"seq":23,"name":"海功路257巷口","start":"21:40","end":"21:43","lat":22.693655,"lng":120.293185,"village":"進學里","src":"市府","cid":"21693"},{"seq":24,"name":"海功路235巷口","start":"21:43","end":"21:45","lat":22.693645,"lng":120.29399,"village":"進學里","src":"市府","cid":"4549"},{"seq":25,"name":"進學路53巷口","start":"21:46","end":"21:47","lat":22.6927,"lng":120.29535,"village":"進學里","src":"市府","cid":"13955"},{"seq":26,"name":"進學路37巷口","start":"21:47","end":"21:48","lat":22.692106,"lng":120.295398,"village":"進學里","src":"市府","cid":"9164"},{"seq":27,"name":"進學路3巷口","start":"21:48","end":"21:50","lat":22.690983,"lng":120.295521,"village":"進學里","src":"市府","cid":"3854"}]},{"id":"KH-左營區-KEB-6166-1","district":"左營區","area":"KEB-6166","trip":"1","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"菜公路147之5號(億昌)","start":"16:00","end":"16:03","lat":22.690373,"lng":120.299766,"village":"尾北里","src":"市府","cid":"14762"},{"seq":2,"name":"勝利路166號前","start":"16:30","end":"16:35","lat":22.681287,"lng":120.289201,"village":"埤西里","src":"市府","cid":"5973"},{"seq":3,"name":"左營大路64號前","start":"16:36","end":"16:38","lat":22.681882,"lng":120.288229,"village":"埤西里","src":"市府","cid":"17155"},{"seq":4,"name":"左營大路與埤西巷口","start":"16:38","end":"16:40","lat":22.682389,"lng":120.288494,"village":"埤西里","src":"市府","cid":"6329"},{"seq":5,"name":"左營大路與埤仔頭路口","start":"16:40","end":"16:42","lat":22.683108,"lng":120.288812,"village":"廍南里","src":"市府","cid":"9736"},{"seq":6,"name":"左營大路162巷口","start":"16:42","end":"16:45","lat":22.68395,"lng":120.289162,"village":"廍南里","src":"市府","cid":"5666"},{"seq":7,"name":"左營大路210號前","start":"16:46","end":"16:48","lat":22.684851,"lng":120.289735,"village":"廍南里","src":"市府","cid":"3326"},{"seq":8,"name":"左營大路272巷口","start":"16:49","end":"16:51","lat":22.68592,"lng":120.290361,"village":"頂西里","src":"市府","cid":"13818"},{"seq":9,"name":"左營大路308號前","start":"16:51","end":"16:53","lat":22.686221,"lng":120.29108,"village":"頂西里","src":"市府","cid":"27695"},{"seq":10,"name":"左營大路374號前","start":"16:53","end":"16:55","lat":22.686929,"lng":120.292853,"village":"廍北里","src":"市府","cid":"13767"},{"seq":11,"name":"元帝路17號前(邑東洋行)","start":"16:56","end":"16:57","lat":22.68574,"lng":120.294392,"village":"廍南里","src":"市府","cid":"740"},{"seq":12,"name":"蓮潭路97巷口","start":"16:57","end":"16:59","lat":22.684757,"lng":120.294671,"village":"廍南里","src":"市府","cid":"1317"},{"seq":13,"name":"蓮潭路73巷口","start":"16:59","end":"17:00","lat":22.684001,"lng":120.293973,"village":"廍南里","src":"市府","cid":"3168"}]},{"id":"KH-左營區-KEB-6166-2","district":"左營區","area":"KEB-6166","trip":"2","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"左營大路928巷口(新厝加油站旁)","start":"18:25","end":"18:27","lat":22.696704,"lng":120.3015,"village":"祥和里","src":"市府","cid":"15107"},{"seq":2,"name":"左營大路745巷口","start":"18:28","end":"18:29","lat":22.695022,"lng":120.299989,"village":"復興里","src":"市府","cid":"8815"},{"seq":3,"name":"左營大路727巷口","start":"18:30","end":"18:32","lat":22.694287,"lng":120.299403,"village":"永清里","src":"市府","cid":"753"},{"seq":4,"name":"海功路44號前(聖心幼兒園前)","start":"18:33","end":"18:35","lat":22.693617,"lng":120.298156,"village":"永清里","src":"市府","cid":"11855"},{"seq":5,"name":"左營大路419巷13號前","start":"18:40","end":"18:41","lat":22.688686,"lng":120.293839,"village":"尾西里","src":"市府","cid":"18646"},{"seq":6,"name":"左營大路419巷35號前","start":"18:41","end":"18:44","lat":22.689102,"lng":120.293354,"village":"尾西里","src":"市府","cid":"25485"},{"seq":7,"name":"左營大路419巷71號前","start":"18:44","end":"18:46","lat":22.689653,"lng":120.292919,"village":"尾西里","src":"市府","cid":"366"},{"seq":8,"name":"實踐路61號前","start":"18:47","end":"18:50","lat":22.690217,"lng":120.292764,"village":"尾西里","src":"市府","cid":"1179"},{"seq":9,"name":"實踐路41號前","start":"18:50","end":"18:52","lat":22.690196,"lng":120.293739,"village":"尾西里","src":"市府","cid":"3567"},{"seq":10,"name":"左營大路471巷口","start":"18:54","end":"18:56","lat":22.689357,"lng":120.295059,"village":"尾西里","src":"市府","cid":"17968"},{"seq":11,"name":"左營大路451巷口","start":"18:56","end":"18:59","lat":22.688934,"lng":120.294629,"village":"尾西里","src":"市府","cid":"2542"},{"seq":12,"name":"左營大路435巷口","start":"19:00","end":"19:02","lat":22.688703,"lng":120.294322,"village":"尾西里","src":"市府","cid":"16832"},{"seq":13,"name":"左營大路419巷口","start":"19:03","end":"19:04","lat":22.688444,"lng":120.294129,"village":"尾西里","src":"市府","cid":"24470"},{"seq":14,"name":"左營大路401巷口","start":"19:04","end":"19:08","lat":22.688114,"lng":120.29384,"village":"尾西里","src":"市府","cid":"6104"},{"seq":15,"name":"左營大路361巷口","start":"19:09","end":"19:11","lat":22.68739,"lng":120.293317,"village":"廍北里","src":"市府","cid":"15284"},{"seq":16,"name":"左營大路345巷口","start":"19:12","end":"19:15","lat":22.687553,"lng":120.292552,"village":"廍北里","src":"市府","cid":"22187"},{"seq":17,"name":"左營大路492巷28弄口","start":"19:17","end":"19:20","lat":22.688374,"lng":120.295481,"village":"廍北里","src":"市府","cid":"2657"},{"seq":18,"name":"明潭路78號前","start":"19:23","end":"19:24","lat":22.689562,"lng":120.300298,"village":"廍北里","src":"市府","cid":"7844"},{"seq":19,"name":"菜公路139號前(停車場)","start":"19:24","end":"19:28","lat":22.69072,"lng":120.300373,"village":"屏山里","src":"市府","cid":"15478"}]},{"id":"KH-左營區-KEB-6166-3","district":"左營區","area":"KEB-6166","trip":"3","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"崇德路518號前","start":"20:31","end":"20:32","lat":22.678305,"lng":120.299573,"village":"新光里","src":"市府","cid":"16523"},{"seq":2,"name":"左營下路173號旁","start":"20:40","end":"20:43","lat":22.690018,"lng":120.297702,"village":"廍北里","src":"市府","cid":"5343"},{"seq":3,"name":"左營下路與左營大路554巷口","start":"20:43","end":"20:44","lat":22.68979,"lng":120.297305,"village":"廍北里","src":"市府","cid":"12647"},{"seq":4,"name":"左營大路554巷29號前","start":"20:44","end":"20:45","lat":22.689899,"lng":120.296972,"village":"廍北里","src":"市府","cid":"11168"},{"seq":5,"name":"左營大路554巷15號前","start":"20:45","end":"20:48","lat":22.690047,"lng":120.296629,"village":"廍北里","src":"市府","cid":"3853"},{"seq":6,"name":"孔營路79巷口","start":"20:50","end":"20:53","lat":22.689156,"lng":120.29606,"village":"廍南里","src":"市府","cid":"3918"},{"seq":7,"name":"左營下路52號前","start":"20:58","end":"20:59","lat":22.684435,"lng":120.292735,"village":"聖后里","src":"市府","cid":"3773"},{"seq":8,"name":"左營下路45號旁","start":"20:59","end":"21:01","lat":22.684851,"lng":120.293089,"village":"廍南里","src":"市府","cid":"1087"},{"seq":9,"name":"左營下路53號前","start":"21:01","end":"21:03","lat":22.685296,"lng":120.293582,"village":"廍南里","src":"市府","cid":"5671"},{"seq":10,"name":"左營下路61-1號前","start":"21:03","end":"21:05","lat":22.685543,"lng":120.293882,"village":"廍南里","src":"市府","cid":"4119"},{"seq":11,"name":"左營下路71巷口前","start":"21:05","end":"21:07","lat":22.685791,"lng":120.294151,"village":"廍南里","src":"市府","cid":"1265"},{"seq":12,"name":"店仔頂街128號前","start":"21:09","end":"21:10","lat":22.686721,"lng":120.292616,"village":"廍北里","src":"市府","cid":"7731"},{"seq":13,"name":"店仔頂街104號前","start":"21:11","end":"21:12","lat":22.686296,"lng":120.292187,"village":"廍北里","src":"市府","cid":"2416"},{"seq":14,"name":"聖公路63號前","start":"21:13","end":"21:15","lat":22.686043,"lng":120.29193,"village":"聖后里","src":"市府","cid":"195"},{"seq":15,"name":"店仔頂街53號前","start":"21:16","end":"21:17","lat":22.685596,"lng":120.291832,"village":"聖后里","src":"市府","cid":"11566"},{"seq":16,"name":"店仔頂街37號前","start":"21:17","end":"21:18","lat":22.685122,"lng":120.29143,"village":"聖后里","src":"市府","cid":"17445"},{"seq":17,"name":"店仔頂街11號(店仔頂廟前)","start":"21:18","end":"21:20","lat":22.684524,"lng":120.291136,"village":"聖后里","src":"市府","cid":"23327"},{"seq":18,"name":"左營下路1巷口","start":"21:22","end":"21:24","lat":22.684311,"lng":120.292724,"village":"聖后里","src":"市府","cid":"7783"},{"seq":19,"name":"蓮潭路2號前(信賓麵包店)","start":"21:28","end":"21:30","lat":22.680505,"lng":120.291629,"village":"埤東里","src":"市府","cid":"3398"},{"seq":20,"name":"蓮潭路30號前","start":"21:30","end":"21:32","lat":22.681623,"lng":120.292305,"village":"埤東里","src":"市府","cid":"8835"},{"seq":21,"name":"蓮潭路啟明堂前","start":"21:32","end":"21:33","lat":22.682351,"lng":120.292523,"village":"埤東里","src":"市府","cid":"13261"},{"seq":22,"name":"埤子頭街79號","start":"21:34","end":"21:36","lat":22.682356,"lng":120.29149,"village":"聖西里","src":"市府","cid":"3921"}]},{"id":"KH-左營區-KEB-6833-1","district":"左營區","area":"KEB-6833","trip":"1","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"富國路與新上街口(新莊市場)","start":"16:15","end":"16:30","lat":22.668415,"lng":120.30816,"village":"新下里","src":"市府","cid":"4609"},{"seq":2,"name":"富民路與嘉慶街口","start":"16:45","end":"16:50","lat":22.658952,"lng":120.305198,"village":"新上里","src":"市府","cid":"11016"},{"seq":3,"name":"富民路與忠言路口","start":"16:50","end":"16:55","lat":22.658297,"lng":120.305189,"village":"新上里","src":"市府","cid":"7029"},{"seq":4,"name":"富民路與太華街口","start":"16:56","end":"17:00","lat":22.657675,"lng":120.305116,"village":"新上里","src":"市府","cid":"17362"},{"seq":5,"name":"富民路13巷口","start":"17:00","end":"17:04","lat":22.656977,"lng":120.305169,"village":"新上里","src":"市府","cid":"6029"},{"seq":6,"name":"富國路與太華街口","start":"17:06","end":"17:11","lat":22.657376,"lng":120.306591,"village":"新上里","src":"市府","cid":"12122"},{"seq":7,"name":"忠貞街與忠言路口","start":"17:12","end":"17:17","lat":22.658293,"lng":120.30807,"village":"新上里","src":"市府","cid":"1351"},{"seq":8,"name":"自由二路與太華街口","start":"17:18","end":"17:23","lat":22.657619,"lng":120.309014,"village":"新上里","src":"市府","cid":"16471"},{"seq":9,"name":"大順一路252號前","start":"17:24","end":"17:29","lat":22.656867,"lng":120.307607,"village":"新上里","src":"市府","cid":"11164"},{"seq":10,"name":"大順一路320號前","start":"17:30","end":"17:32","lat":22.656814,"lng":120.30591,"village":"新上里","src":"市府","cid":"24824"},{"seq":11,"name":"大順一路與修明街口","start":"17:33","end":"17:37","lat":22.656353,"lng":120.303934,"village":"新上里","src":"市府","cid":"16388"},{"seq":12,"name":"忠言路與修明街口","start":"17:39","end":"17:43","lat":22.658294,"lng":120.303927,"village":"新上里","src":"市府","cid":"25524"}]},{"id":"KH-左營區-KEB-6833-2","district":"左營區","area":"KEB-6833","trip":"2","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"三民家商(南屏路側門)","start":"16:18","end":"16:20","lat":22.666601,"lng":120.300159,"village":"新下里","src":"市府","cid":"21241","garbage_days":[1,2,4,5]},{"seq":2,"name":"裕誠幼稚園(南屏路391號)","start":"16:20","end":"16:22","lat":22.667403,"lng":120.299923,"village":"新下里","src":"市府","cid":"17871","garbage_days":[1,2,4,5]},{"seq":3,"name":"自由三路101巷","start":"16:33","end":"16:35","lat":22.670526,"lng":120.309718,"village":"新中里","src":"市府","cid":"9142"},{"seq":4,"name":"新庄仔路297號前","start":"16:39","end":"16:41","lat":22.669294,"lng":120.307691,"village":"新中里","src":"市府","cid":"3228"},{"seq":5,"name":"新庄仔路243號前","start":"16:42","end":"16:44","lat":22.669625,"lng":120.306349,"village":"新中里","src":"市府","cid":"6750"},{"seq":6,"name":"新庄仔路221巷口","start":"16:45","end":"16:48","lat":22.669917,"lng":120.305287,"village":"新中里","src":"市府","cid":"21237"},{"seq":7,"name":"博愛三路6號前","start":"16:49","end":"16:54","lat":22.670759,"lng":120.303721,"village":"新中里","src":"市府","cid":"9398"},{"seq":8,"name":"至真路166號對面","start":"16:55","end":"17:00","lat":22.670972,"lng":120.304322,"village":"新中里","src":"市府","cid":"25191"},{"seq":9,"name":"至真路121號前","start":"17:01","end":"17:04","lat":22.670536,"lng":120.305191,"village":"新中里","src":"市府","cid":"6929"},{"seq":10,"name":"至真路67號前","start":"17:04","end":"17:06","lat":22.670229,"lng":120.306038,"village":"新中里","src":"市府","cid":"26178"},{"seq":11,"name":"至真路43號前","start":"17:06","end":"17:08","lat":22.670071,"lng":120.3065,"village":"新中里","src":"市府","cid":"7268"},{"seq":12,"name":"至真路15號前","start":"17:08","end":"17:10","lat":22.669873,"lng":120.307015,"village":"新中里","src":"市府","cid":"8125"}]},{"id":"KH-左營區-KEB-6833-3","district":"左營區","area":"KEB-6833","trip":"3","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"富民路133號(至聖路口)","start":"19:05","end":"19:09","lat":22.659794,"lng":120.305188,"village":"新上里","src":"市府","cid":"28035"},{"seq":2,"name":"至聖路233號旁","start":"19:09","end":"19:13","lat":22.659577,"lng":120.305828,"village":"新上里","src":"市府","cid":"22151"},{"seq":3,"name":"富國路與至聖路口","start":"19:13","end":"19:17","lat":22.659888,"lng":120.306564,"village":"新上里","src":"市府","cid":"12820"},{"seq":4,"name":"富國路與維新街口","start":"19:17","end":"19:21","lat":22.660375,"lng":120.30656,"village":"新上里","src":"市府","cid":"18136"},{"seq":5,"name":"富國路與明誠二路口","start":"19:22","end":"19:26","lat":22.661027,"lng":120.306907,"village":"新上里","src":"市府","cid":"5926"},{"seq":6,"name":"忠貞街與明誠二路口","start":"19:27","end":"19:31","lat":22.661066,"lng":120.308087,"village":"新上里","src":"市府","cid":"13175"},{"seq":7,"name":"忠貞街與至聖路口","start":"19:32","end":"19:36","lat":22.659638,"lng":120.308077,"village":"新上里","src":"市府","cid":"24640"},{"seq":8,"name":"至聖路與修明街口","start":"19:37","end":"19:41","lat":22.659605,"lng":120.303937,"village":"新上里","src":"市府","cid":"28237"},{"seq":9,"name":"修明街與明誠二路口","start":"19:42","end":"19:46","lat":22.661057,"lng":120.303978,"village":"新上里","src":"市府","cid":"20731"},{"seq":10,"name":"太華街與富民路口","start":"19:48","end":"19:52","lat":22.65757,"lng":120.305169,"village":"新上里","src":"市府","cid":"22218"},{"seq":11,"name":"太華街與富國路口","start":"19:53","end":"19:58","lat":22.657563,"lng":120.306605,"village":"新上里","src":"市府","cid":"6462"},{"seq":12,"name":"至聖路236號","start":"20:00","end":"20:01","lat":22.65975,"lng":120.30556,"village":"新上里","src":"市府","cid":"14020"}]},{"id":"KH-左營區-KEB-6833-4","district":"左營區","area":"KEB-6833","trip":"4","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"明誠二路546號前","start":"20:56","end":"20:58","lat":22.661206,"lng":120.304133,"village":"新上里","src":"市府","cid":"272"},{"seq":2,"name":"博愛二路與明華一路口","start":"21:00","end":"21:02","lat":22.662997,"lng":120.303478,"village":"新上里","src":"市府","cid":"865"},{"seq":3,"name":"明華一路與正心街口","start":"21:02","end":"21:07","lat":22.663013,"lng":120.304006,"village":"新上里","src":"市府","cid":"18502"},{"seq":4,"name":"明華一路與富民路口","start":"21:08","end":"21:13","lat":22.662966,"lng":120.305167,"village":"新上里","src":"市府","cid":"18088"},{"seq":5,"name":"富民路與德威街口","start":"21:13","end":"21:17","lat":22.662303,"lng":120.305172,"village":"新上里","src":"市府","cid":"14741"},{"seq":6,"name":"富民路142號前","start":"21:17","end":"21:22","lat":22.661645,"lng":120.305269,"village":"新上里","src":"市府","cid":"27066"},{"seq":7,"name":"富國路與安吉街口","start":"21:23","end":"21:27","lat":22.661726,"lng":120.306532,"village":"新上里","src":"市府","cid":"16026"},{"seq":8,"name":"富國路與德威街口","start":"21:27","end":"21:31","lat":22.662286,"lng":120.306523,"village":"新上里","src":"市府","cid":"9682"},{"seq":9,"name":"明華一路與安吉街口","start":"21:33","end":"21:39","lat":22.662888,"lng":120.307613,"village":"新上里","src":"市府","cid":"20304"},{"seq":10,"name":"安吉街242號旁","start":"21:40","end":"21:41","lat":22.663671,"lng":120.307624,"village":"新上里","src":"市府","cid":"24924"},{"seq":11,"name":"安吉街376號前","start":"21:42","end":"21:45","lat":22.66472,"lng":120.307618,"village":"新上里","src":"市府","cid":"1153"},{"seq":12,"name":"富國路與保靖街口","start":"21:46","end":"21:51","lat":22.663709,"lng":120.306624,"village":"新上里","src":"市府","cid":"13078"},{"seq":13,"name":"富國路與嘉慶街口(龍華市場後面)","start":"21:53","end":"22:00","lat":22.658681,"lng":120.307343,"village":"新上里","src":"市府","cid":"11554"}]},{"id":"KH-左營區-KEB-6833-5","district":"左營區","area":"KEB-6833","trip":"5","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"重清路278巷25號旁","start":"21:05","end":"21:07","lat":22.671665,"lng":120.311735,"village":"新中里","src":"市府","cid":"24666"},{"seq":2,"name":"重清路278巷35號旁","start":"21:07","end":"21:09","lat":22.671076,"lng":120.313624,"village":"新中里","src":"市府","cid":"887"},{"seq":3,"name":"新庄仔路545巷35號旁","start":"21:09","end":"21:11","lat":22.670312,"lng":120.31371,"village":"新中里","src":"市府","cid":"4402"},{"seq":4,"name":"新庄仔路545巷23號旁","start":"21:11","end":"21:16","lat":22.670036,"lng":120.31387,"village":"新中里","src":"市府","cid":"6391"},{"seq":5,"name":"新庄仔路499巷口","start":"21:17","end":"21:19","lat":22.668735,"lng":120.31314,"village":"新中里","src":"市府","cid":"12590"},{"seq":6,"name":"新庄仔路435號前","start":"21:19","end":"21:21","lat":22.668575,"lng":120.311731,"village":"新中里","src":"市府","cid":"13245"},{"seq":7,"name":"新庄仔路409號前","start":"21:21","end":"21:22","lat":22.66853,"lng":120.311203,"village":"新中里","src":"市府","cid":"6471"},{"seq":8,"name":"新庄仔路363號前","start":"21:23","end":"21:26","lat":22.66861,"lng":120.310308,"village":"新中里","src":"市府","cid":"11527"},{"seq":9,"name":"重清路與文德路口","start":"21:27","end":"21:31","lat":22.66891,"lng":120.310917,"village":"新中里","src":"市府","cid":"9366"},{"seq":10,"name":"重清路140號前","start":"21:32","end":"21:34","lat":22.668846,"lng":120.311921,"village":"新中里","src":"市府","cid":"25404"},{"seq":11,"name":"重清路172號前","start":"21:34","end":"21:38","lat":22.669122,"lng":120.312568,"village":"新中里","src":"市府","cid":"21605"},{"seq":12,"name":"重清路206號前","start":"21:38","end":"21:42","lat":22.669524,"lng":120.312795,"village":"新中里","src":"市府","cid":"14591"},{"seq":13,"name":"重清路250號前","start":"21:42","end":"21:46","lat":22.670348,"lng":120.312733,"village":"新中里","src":"市府","cid":"11284"},{"seq":14,"name":"重清路278巷口","start":"21:46","end":"21:48","lat":22.67057,"lng":120.312356,"village":"新中里","src":"市府","cid":"18186"},{"seq":15,"name":"重清路332巷口","start":"21:48","end":"21:50","lat":22.670968,"lng":120.31127,"village":"新中里","src":"市府","cid":"19675"},{"seq":16,"name":"文德路141號前","start":"21:51","end":"21:54","lat":22.670261,"lng":120.311387,"village":"新中里","src":"市府","cid":"21491"},{"seq":17,"name":"文德路35號前","start":"21:54","end":"21:57","lat":22.669982,"lng":120.311349,"village":"新中里","src":"市府","cid":"17730"},{"seq":18,"name":"重偉街19號前","start":"21:57","end":"22:00","lat":22.669417,"lng":120.311821,"village":"新中里","src":"市府","cid":"5468"}]},{"id":"KH-左營區-KEB-6869-1","district":"左營區","area":"KEB-6869","trip":"1","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"立德國中非營利幼稚園","start":"15:45","end":"15:48","lat":22.689236,"lng":120.291769,"village":"廍北里","src":"市府","cid":"3908","garbage_days":[1,2,4,5]},{"seq":2,"name":"果峰街12巷全家超商前(第1.12棟)","start":"16:05","end":"16:10","lat":22.670937,"lng":120.287662,"village":"果惠里","src":"市府","cid":"10409"},{"seq":3,"name":"中華一路9號(果貿市場)","start":"16:11","end":"16:15","lat":22.668627,"lng":120.287563,"village":"果貿里","src":"市府","cid":"7575"},{"seq":4,"name":"埤仔頭路74號(埤仔頭市場)","start":"16:21","end":"16:28","lat":22.682262,"lng":120.289108,"village":"埤西里","src":"市府","cid":"19822"}]},{"id":"KH-左營區-KEB-6869-2","district":"左營區","area":"KEB-6869","trip":"2","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"東門路25巷口","start":"18:25","end":"18:28","lat":22.672353,"lng":120.2937,"village":"新下里","src":"市府","cid":"16640"},{"seq":2,"name":"裕興路176號前","start":"18:28","end":"18:30","lat":22.671818,"lng":120.294325,"village":"新下里","src":"市府","cid":"8848"},{"seq":3,"name":"南屏路100號前(華欣路口)","start":"18:31","end":"18:32","lat":22.670798,"lng":120.296071,"village":"新下里","src":"市府","cid":"16410"},{"seq":4,"name":"南屏路117號前","start":"18:33","end":"18:34","lat":22.670988,"lng":120.296104,"village":"新下里","src":"市府","cid":"12401"},{"seq":5,"name":"南屏路81號前(新南街口)","start":"18:36","end":"18:37","lat":22.671214,"lng":120.295903,"village":"新下里","src":"市府","cid":"23165"},{"seq":6,"name":"華泰路346號前","start":"18:38","end":"18:41","lat":22.671392,"lng":120.295009,"village":"新下里","src":"市府","cid":"7402"},{"seq":7,"name":"東門路55號前","start":"18:42","end":"18:46","lat":22.670432,"lng":120.295234,"village":"新下里","src":"市府","cid":"9393"},{"seq":8,"name":"華夏路226巷口","start":"18:47","end":"18:50","lat":22.669916,"lng":120.296539,"village":"新下里","src":"市府","cid":"4760"},{"seq":9,"name":"南屏路234巷口","start":"18:51","end":"18:55","lat":22.669869,"lng":120.297449,"village":"新下里","src":"市府","cid":"8337"},{"seq":10,"name":"東門路107巷11號前","start":"18:56","end":"19:00","lat":22.668705,"lng":120.29782,"village":"新下里","src":"市府","cid":"7738"},{"seq":11,"name":"南屏路302巷口","start":"19:02","end":"19:03","lat":22.668589,"lng":120.298962,"village":"新下里","src":"市府","cid":"27233"},{"seq":12,"name":"南屏路318號前","start":"19:03","end":"19:04","lat":22.668396,"lng":120.299064,"village":"新下里","src":"市府","cid":"27077"},{"seq":13,"name":"南屏路360號前","start":"19:05","end":"19:06","lat":22.667705,"lng":120.299647,"village":"新下里","src":"市府","cid":"2050"},{"seq":14,"name":"南屏路410號前","start":"19:07","end":"19:09","lat":22.666601,"lng":120.299921,"village":"新下里","src":"市府","cid":"23128"},{"seq":15,"name":"南屏路293巷口","start":"19:10","end":"19:13","lat":22.668784,"lng":120.298925,"village":"新下里","src":"市府","cid":"7856"},{"seq":16,"name":"南屏路249巷口","start":"19:13","end":"19:15","lat":22.669566,"lng":120.297981,"village":"新下里","src":"市府","cid":"10986"},{"seq":17,"name":"南屏路219巷33號對面","start":"19:16","end":"19:18","lat":22.670774,"lng":120.298003,"village":"新下里","src":"市府","cid":"20464"},{"seq":18,"name":"華夏路278巷口","start":"19:19","end":"19:22","lat":22.671412,"lng":120.297444,"village":"新下里","src":"市府","cid":"756"},{"seq":19,"name":"新莊一路242號前","start":"19:28","end":"19:29","lat":22.671739,"lng":120.299333,"village":"新下里","src":"市府","cid":"1398"},{"seq":20,"name":"新莊一路290巷口","start":"19:29","end":"19:32","lat":22.671085,"lng":120.300341,"village":"新下里","src":"市府","cid":"19300"},{"seq":21,"name":"新榮街53號前(領市館大樓)","start":"19:33","end":"19:34","lat":22.668682,"lng":120.300656,"village":"新下里","src":"市府","cid":"23759"}]},{"id":"KH-左營區-KEB-6869-3","district":"左營區","area":"KEB-6869","trip":"3","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"果峰街28號前(第9棟)","start":"20:30","end":"20:37","lat":22.670716,"lng":120.288215,"village":"果惠里","src":"市府","cid":"6470"},{"seq":2,"name":"果峰街第8與9棟中央(第2.8.9棟)","start":"20:37","end":"20:47","lat":22.670851,"lng":120.287916,"village":"果惠里","src":"市府","cid":"22902"},{"seq":3,"name":"果峰街41號前(第2.3.4.8棟)","start":"20:47","end":"20:57","lat":22.670118,"lng":120.287385,"village":"果惠里","src":"市府","cid":"4346"},{"seq":4,"name":"果峰街23號前(第4.5.6.8棟)","start":"20:57","end":"21:07","lat":22.669713,"lng":120.287872,"village":"果惠里","src":"市府","cid":"7279"},{"seq":5,"name":"果峰街第8與9棟中央(第6.8.9棟)","start":"21:07","end":"21:17","lat":22.669945,"lng":120.288469,"village":"果惠里","src":"市府","cid":"8368"},{"seq":6,"name":"果峰街12巷全家超商前(第1.12棟)","start":"21:17","end":"21:19","lat":22.671081,"lng":120.287748,"village":"果惠里","src":"市府","cid":"6610"},{"seq":7,"name":"城峰路22號(浪琴嶼大樓)","start":"21:19","end":"21:24","lat":22.672127,"lng":120.287111,"village":"果貿里","src":"市府","cid":"18644"},{"seq":8,"name":"翠峰路73號","start":"21:24","end":"21:25","lat":22.672551,"lng":120.288033,"village":"果惠里","src":"市府","cid":"975"},{"seq":9,"name":"翠峰路10巷9號前(第13棟)","start":"21:25","end":"21:28","lat":22.671806,"lng":120.28891,"village":"果貿里","src":"市府","cid":"2797"},{"seq":10,"name":"翠峰路4巷14號前(第7.10.11棟)","start":"21:28","end":"21:32","lat":22.671152,"lng":120.289566,"village":"果貿里","src":"市府","cid":"3470"}]},{"id":"KH-左營區-KEB-7657-1","district":"左營區","area":"KEB-7657","trip":"1","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"左營下路18號前(舊城國小旁)","start":"16:13","end":"16:18","lat":22.683677,"lng":120.293282,"village":"廍南里","src":"市府","cid":"1322"},{"seq":2,"name":"元帝路(元帝廟)","start":"16:20","end":"16:25","lat":22.686518,"lng":120.293904,"village":"廟東里","src":"市府","cid":"21886"},{"seq":3,"name":"元帝路98巷口","start":"16:25","end":"16:28","lat":22.687063,"lng":120.293346,"village":"廟東里","src":"市府","cid":"5815"},{"seq":4,"name":"左營大路420巷口","start":"16:29","end":"16:33","lat":22.687546,"lng":120.293543,"village":"廟東里","src":"市府","cid":"2048"},{"seq":5,"name":"左營大路442巷口","start":"16:33","end":"16:37","lat":22.687956,"lng":120.293883,"village":"廍北里","src":"市府","cid":"998"},{"seq":6,"name":"左營大路460巷口","start":"16:37","end":"16:40","lat":22.688335,"lng":120.294134,"village":"廍北里","src":"市府","cid":"11663"},{"seq":7,"name":"左營大路492巷口","start":"16:40","end":"16:43","lat":22.688948,"lng":120.294891,"village":"廍南里","src":"市府","cid":"10780"},{"seq":8,"name":"左營大路512號前","start":"16:43","end":"16:45","lat":22.689359,"lng":120.295245,"village":"廍南里","src":"市府","cid":"5250"},{"seq":9,"name":"左營大路528號前","start":"16:46","end":"16:48","lat":22.689904,"lng":120.295663,"village":"廍南里","src":"市府","cid":"187"},{"seq":10,"name":"左營大路598巷口","start":"16:48","end":"16:51","lat":22.690765,"lng":120.296811,"village":"廍北里","src":"市府","cid":"773"},{"seq":11,"name":"左營大路642巷口","start":"16:51","end":"16:55","lat":22.691306,"lng":120.29766,"village":"廍北里","src":"市府","cid":"1151"}]},{"id":"KH-左營區-KEB-7657-2","district":"左營區","area":"KEB-7657","trip":"2","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"洲仔路2號(划水運動中心前)","start":"18:44","end":"18:45","lat":22.680708,"lng":120.297536,"village":"廍北里","src":"市府","cid":"2452"},{"seq":2,"name":"洲仔路25號(清水宮前)","start":"18:47","end":"18:50","lat":22.68445,"lng":120.299193,"village":"廍北里","src":"市府","cid":"4603"},{"seq":3,"name":"洲仔巷11號(環潭路家庭理髮前)","start":"18:50","end":"18:52","lat":22.685519,"lng":120.299794,"village":"廍北里","src":"市府","cid":"3477"},{"seq":4,"name":"環潭路426巷口","start":"18:52","end":"18:53","lat":22.686786,"lng":120.300298,"village":"廍北里","src":"市府","cid":"13979"},{"seq":5,"name":"洲仔巷2-1號(公園旁)","start":"18:55","end":"18:56","lat":22.685321,"lng":120.301232,"village":"廍北里","src":"市府","cid":"771"},{"seq":6,"name":"洲仔路127巷3弄11號後面(公園旁)","start":"18:56","end":"18:57","lat":22.685637,"lng":120.301489,"village":"廍北里","src":"市府","cid":"4016"},{"seq":7,"name":"洲仔路165巷口","start":"18:57","end":"19:00","lat":22.685281,"lng":120.300652,"village":"廍北里","src":"市府","cid":"5520"},{"seq":8,"name":"洲仔路127巷口","start":"19:01","end":"19:03","lat":22.685796,"lng":120.300663,"village":"廍北里","src":"市府","cid":"1376"},{"seq":9,"name":"洲仔路67巷口","start":"19:04","end":"19:06","lat":22.686946,"lng":120.301501,"village":"廍北里","src":"市府","cid":"12272"},{"seq":10,"name":"菜公路62號前","start":"19:08","end":"19:12","lat":22.689132,"lng":120.301811,"village":"廍北里","src":"市府","cid":"1657"},{"seq":11,"name":"菜公路102巷口","start":"19:12","end":"19:16","lat":22.690003,"lng":120.301318,"village":"廍北里","src":"市府","cid":"3270"},{"seq":12,"name":"菜公路156-3號前","start":"19:17","end":"19:20","lat":22.691191,"lng":120.299051,"village":"廍北里","src":"市府","cid":"12356"},{"seq":13,"name":"左營下路與明潭路口(米店)","start":"19:20","end":"19:23","lat":22.690493,"lng":120.298265,"village":"廍北里","src":"市府","cid":"23581"},{"seq":14,"name":"左營下路149號對面","start":"19:24","end":"19:26","lat":22.689013,"lng":120.297112,"village":"廍北里","src":"市府","cid":"13965"},{"seq":15,"name":"左營下路137之1號","start":"19:26","end":"19:28","lat":22.688221,"lng":120.296482,"village":"廍南里","src":"市府","cid":"7489"},{"seq":16,"name":"左營下路與左營大路492巷口","start":"19:28","end":"19:30","lat":22.687944,"lng":120.296157,"village":"廍南里","src":"市府","cid":"6760"},{"seq":17,"name":"左營下路115號前","start":"19:30","end":"19:31","lat":22.687399,"lng":120.29576,"village":"廍南里","src":"市府","cid":"1419"},{"seq":18,"name":"左營下路111號前","start":"19:31","end":"19:33","lat":22.687182,"lng":120.295492,"village":"廍南里","src":"市府","cid":"13248"},{"seq":19,"name":"左營下路與左營大路442巷口","start":"19:33","end":"19:36","lat":22.686865,"lng":120.295159,"village":"廍北里","src":"市府","cid":"6344"},{"seq":20,"name":"左營下路與左營大路420巷口","start":"19:36","end":"19:37","lat":22.686497,"lng":120.294891,"village":"廟東里","src":"市府","cid":"8816"},{"seq":21,"name":"左營下路(元帝廟前)","start":"19:37","end":"19:39","lat":22.686497,"lng":120.294891,"village":"廟東里","src":"市府","cid":"9166"}]},{"id":"KH-左營區-KEB-7657-3","district":"左營區","area":"KEB-7657","trip":"3","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"孔營路左營新路口","start":"20:38","end":"20:40","lat":22.688516,"lng":120.296744,"village":"廍南里","src":"市府","cid":"18705"},{"seq":2,"name":"左營下路158巷11號前","start":"20:41","end":"20:43","lat":22.686959,"lng":120.295945,"village":"廍南里","src":"市府","cid":"1414"},{"seq":3,"name":"蓮潭路150號前","start":"20:43","end":"20:47","lat":22.686621,"lng":120.296291,"village":"廍北里","src":"市府","cid":"8403"},{"seq":4,"name":"蓮潭路138巷口","start":"20:47","end":"20:50","lat":22.686132,"lng":120.296018,"village":"廟東里","src":"市府","cid":"3632"},{"seq":5,"name":"蓮潭路123巷口","start":"20:50","end":"20:52","lat":22.685504,"lng":120.295519,"village":"廟東里","src":"市府","cid":"9472"},{"seq":6,"name":"西陵街39號前","start":"20:56","end":"21:00","lat":22.686741,"lng":120.290479,"village":"頂西里","src":"市府","cid":"18563"},{"seq":7,"name":"西陵街與海平路132巷口","start":"21:01","end":"21:04","lat":22.686172,"lng":120.289749,"village":"頂西里","src":"市府","cid":"11467"},{"seq":8,"name":"海德路8號前","start":"21:06","end":"21:08","lat":22.685301,"lng":120.289269,"village":"廍北里","src":"市府","cid":"14415"},{"seq":9,"name":"海德路27號前","start":"21:08","end":"21:11","lat":22.685583,"lng":120.288867,"village":"廍北里","src":"市府","cid":"16276"},{"seq":10,"name":"海德路76號前","start":"21:11","end":"21:13","lat":22.685974,"lng":120.288569,"village":"廍南里","src":"市府","cid":"12963"},{"seq":11,"name":"廍後街77巷口(北極殿)","start":"21:15","end":"21:19","lat":22.685186,"lng":120.287227,"village":"廍南里","src":"市府","cid":"1184"},{"seq":12,"name":"廍後街39號前","start":"21:20","end":"21:22","lat":22.684628,"lng":120.287679,"village":"廍南里","src":"市府","cid":"18923"},{"seq":13,"name":"廍後街21巷口","start":"21:22","end":"21:25","lat":22.683999,"lng":120.288076,"village":"廍南里","src":"市府","cid":"20725"},{"seq":14,"name":"部後街3號(天主教堂前)","start":"21:25","end":"21:28","lat":22.683514,"lng":120.288254,"village":"廍南里","src":"市府","cid":"13963"},{"seq":15,"name":"廍後街28號前","start":"21:28","end":"21:30","lat":22.684428,"lng":120.287905,"village":"路東里","src":"市府","cid":"3297"},{"seq":16,"name":"廍後街42巷口","start":"21:30","end":"21:32","lat":22.685046,"lng":120.287436,"village":"路東里","src":"市府","cid":"19934"},{"seq":17,"name":"海平路28巷口","start":"21:32","end":"21:34","lat":22.685534,"lng":120.287554,"village":"廍北里","src":"市府","cid":"817"},{"seq":18,"name":"海平路58巷口","start":"21:34","end":"21:36","lat":22.686147,"lng":120.287996,"village":"廍北里","src":"市府","cid":"1882"},{"seq":19,"name":"海平路100巷口","start":"21:36","end":"21:38","lat":22.686579,"lng":120.288763,"village":"廍北里","src":"市府","cid":"17946"}]},{"id":"KH-左營區-KEF-5606-1","district":"左營區","area":"KEF-5606","trip":"1","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"新莊仔路710號","start":"16:10","end":"16:13","lat":22.668665,"lng":120.308624,"village":"新中里","src":"市府","cid":"10158"},{"seq":2,"name":"新上街143號","start":"16:14","end":"16:17","lat":22.668269,"lng":120.309429,"village":"新中里","src":"市府","cid":"3178"},{"seq":3,"name":"新中街122號","start":"16:18","end":"16:20","lat":22.667977,"lng":120.309003,"village":"新中里","src":"市府","cid":"5812"},{"seq":4,"name":"新中街137號","start":"16:21","end":"16:23","lat":22.667867,"lng":120.308473,"village":"新中里","src":"市府","cid":"26741"},{"seq":5,"name":"新下街144號","start":"16:24","end":"16:26","lat":22.667564,"lng":120.308346,"village":"新中里","src":"市府","cid":"18222"},{"seq":6,"name":"自由二路483號","start":"16:27","end":"16:31","lat":22.666981,"lng":120.309112,"village":"新上里","src":"市府","cid":"8498"},{"seq":7,"name":"自由二路459號","start":"16:32","end":"16:34","lat":22.666457,"lng":120.308935,"village":"新上里","src":"市府","cid":"15912"},{"seq":8,"name":"自由二路421號","start":"16:35","end":"16:40","lat":22.666022,"lng":120.308742,"village":"新上里","src":"市府","cid":"14820"},{"seq":9,"name":"富國路430號","start":"16:41","end":"16:46","lat":22.666222,"lng":120.30717,"village":"新上里","src":"市府","cid":"25629"},{"seq":10,"name":"富國路464號","start":"16:47","end":"16:50","lat":22.667058,"lng":120.307611,"village":"新中里","src":"市府","cid":"13045"},{"seq":11,"name":"富國路502號之1號","start":"16:51","end":"16:54","lat":22.667576,"lng":120.307894,"village":"新中里","src":"市府","cid":"19475"}]},{"id":"KH-左營區-KEF-5606-2","district":"左營區","area":"KEF-5606","trip":"2","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"正心街98號對面","start":"18:05","end":"18:09","lat":22.664533,"lng":120.304095,"village":"新上里","src":"市府","cid":"22455"},{"seq":2,"name":"保靖街75號前","start":"18:10","end":"18:13","lat":22.663664,"lng":120.304863,"village":"新上里","src":"市府","cid":"5162"},{"seq":3,"name":"富民路358號","start":"18:14","end":"18:17","lat":22.665265,"lng":120.305168,"village":"新上里","src":"市府","cid":"6461"},{"seq":4,"name":"裕誠路285號","start":"18:20","end":"18:23","lat":22.665111,"lng":120.308034,"village":"新上里","src":"市府","cid":"8836"},{"seq":5,"name":"裕誠路267號","start":"18:24","end":"18:28","lat":22.664744,"lng":120.309105,"village":"新上里","src":"市府","cid":"1244"},{"seq":6,"name":"新庄仔路786號","start":"18:31","end":"18:34","lat":22.668306,"lng":120.312208,"village":"新上里","src":"市府","cid":"85"},{"seq":7,"name":"天祥二路107號","start":"18:34","end":"18:37","lat":22.668636,"lng":120.313382,"village":"新上里","src":"市府","cid":"8169"},{"seq":8,"name":"天祥二路61巷口","start":"18:38","end":"18:40","lat":22.668675,"lng":120.314664,"village":"新上里","src":"市府","cid":"19258"}]},{"id":"KH-左營區-KEF-5606-3","district":"左營區","area":"KEF-5606","trip":"3","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"至真路10號","start":"19:29","end":"19:31","lat":22.669825,"lng":120.307413,"village":"新中里","src":"市府","cid":"16679"},{"seq":2,"name":"至真路62號","start":"19:32","end":"19:34","lat":22.670115,"lng":120.306521,"village":"新中里","src":"市府","cid":"17668"},{"seq":3,"name":"至真路158號","start":"19:35","end":"19:38","lat":22.670909,"lng":120.304623,"village":"新中里","src":"市府","cid":"3273"},{"seq":4,"name":"新庄仔路512號前","start":"19:40","end":"19:43","lat":22.670029,"lng":120.303864,"village":"新下里","src":"市府","cid":"13040"},{"seq":5,"name":"新庄仔路548號前","start":"19:44","end":"19:47","lat":22.669707,"lng":120.304966,"village":"新下里","src":"市府","cid":"13431"},{"seq":6,"name":"新庄仔路586號前","start":"19:48","end":"19:51","lat":22.669455,"lng":120.305841,"village":"新下里","src":"市府","cid":"14558"},{"seq":7,"name":"新庄仔路652巷口","start":"19:51","end":"19:55","lat":22.669343,"lng":120.307133,"village":"新下里","src":"市府","cid":"16989"},{"seq":8,"name":"新上街196號前","start":"19:56","end":"20:00","lat":22.668887,"lng":120.307151,"village":"新下里","src":"市府","cid":"4517"},{"seq":9,"name":"新上街230號前","start":"20:01","end":"20:02","lat":22.66895,"lng":120.306486,"village":"新下里","src":"市府","cid":"20578"},{"seq":10,"name":"新上街246號前","start":"20:02","end":"20:05","lat":22.669195,"lng":120.306006,"village":"新下里","src":"市府","cid":"4653"},{"seq":11,"name":"新庄仔路546巷20號","start":"20:06","end":"20:09","lat":22.669331,"lng":120.305105,"village":"新下里","src":"市府","cid":"9510"},{"seq":12,"name":"新上街307巷6號前","start":"20:10","end":"20:12","lat":22.669318,"lng":120.304225,"village":"新下里","src":"市府","cid":"28317"},{"seq":13,"name":"新中街257號前","start":"20:13","end":"20:15","lat":22.66877,"lng":120.305259,"village":"新下里","src":"市府","cid":"18803"},{"seq":14,"name":"富民路538號","start":"20:16","end":"20:18","lat":22.668645,"lng":120.306,"village":"新下里","src":"市府","cid":"12841"},{"seq":15,"name":"新中街195號","start":"20:19","end":"20:21","lat":22.668248,"lng":120.306961,"village":"新下里","src":"市府","cid":"16772"},{"seq":16,"name":"新下街188號前","start":"20:22","end":"20:24","lat":22.66807,"lng":120.306879,"village":"新下里","src":"市府","cid":"17273"},{"seq":17,"name":"新下街222號","start":"20:25","end":"20:27","lat":22.668349,"lng":120.305919,"village":"新下里","src":"市府","cid":"11530"}]},{"id":"KH-左營區-KEF-5606-4","district":"左營區","area":"KEF-5606","trip":"4","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"裕誠路396號","start":"21:23","end":"21:28","lat":22.665581,"lng":120.306143,"village":"新上里","src":"市府","cid":"23825"},{"seq":2,"name":"裕誠路467號","start":"21:30","end":"21:34","lat":22.665774,"lng":120.304496,"village":"新上里","src":"市府","cid":"24881"},{"seq":3,"name":"富民路436號","start":"21:35","end":"21:40","lat":22.666614,"lng":120.305388,"village":"新上里","src":"市府","cid":"8601"},{"seq":4,"name":"富民路472號","start":"21:41","end":"21:45","lat":22.667734,"lng":120.30577,"village":"新上里","src":"市府","cid":"7451"},{"seq":5,"name":"立信路255號","start":"21:47","end":"21:49","lat":22.668521,"lng":120.304228,"village":"新下里","src":"市府","cid":"24262"},{"seq":6,"name":"立信路209號前","start":"21:50","end":"21:55","lat":22.666963,"lng":120.304101,"village":"新下里","src":"市府","cid":"615"}]},{"id":"KH-左營區-KEF-5670-1","district":"左營區","area":"KEF-5670","trip":"1","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"實踐路171號","start":"18:18","end":"18:19","lat":22.690294,"lng":120.288659,"village":"明建里","src":"市府","cid":"25584"},{"seq":2,"name":"海富路119號前","start":"18:19","end":"18:21","lat":22.689736,"lng":120.289195,"village":"明建里","src":"市府","cid":"12109"},{"seq":3,"name":"海平路132巷口","start":"18:21","end":"18:24","lat":22.687055,"lng":120.289613,"village":"頂西里","src":"市府","cid":"964"},{"seq":4,"name":"海平路166號前","start":"18:24","end":"18:26","lat":22.687439,"lng":120.290473,"village":"頂西里","src":"市府","cid":"1299"},{"seq":5,"name":"西陵街113號後方","start":"18:26","end":"18:29","lat":22.688151,"lng":120.291487,"village":"廍北里","src":"市府","cid":"6243"},{"seq":6,"name":"明德新村34號","start":"18:33","end":"18:36","lat":22.693814,"lng":120.287469,"village":"明建里","src":"市府","cid":"16064"},{"seq":7,"name":"建業新村14-1號前","start":"18:38","end":"18:40","lat":22.693908,"lng":120.289505,"village":"明建里","src":"市府","cid":"21360"},{"seq":8,"name":"建業新村72之22號旁(緯九)","start":"18:41","end":"18:43","lat":22.695611,"lng":120.289219,"village":"明建里","src":"市府","cid":"1823"},{"seq":9,"name":"建業新村111號前(緯六)","start":"18:44","end":"18:46","lat":22.697405,"lng":120.289195,"village":"明建里","src":"市府","cid":"18250"},{"seq":10,"name":"建業新村81之3號前(緯八)","start":"18:48","end":"18:49","lat":22.696274,"lng":120.290649,"village":"明建里","src":"市府","cid":"20266"},{"seq":11,"name":"建業新村45號旁(緯十)","start":"18:50","end":"18:52","lat":22.694775,"lng":120.290611,"village":"明建里","src":"市府","cid":"11077"},{"seq":12,"name":"建業新村36-1號前(緯十一)","start":"18:52","end":"18:53","lat":22.694259,"lng":120.290632,"village":"明建里","src":"市府","cid":"9543"},{"seq":13,"name":"建業新村11號旁","start":"18:54","end":"18:58","lat":22.693853,"lng":120.29056,"village":"明建里","src":"市府","cid":"828"},{"seq":14,"name":"海景街310號前","start":"19:00","end":"19:05","lat":22.69648,"lng":120.287702,"village":"合群里","src":"市府","cid":"3945"},{"seq":15,"name":"緯六路183號前","start":"19:06","end":"19:11","lat":22.697399,"lng":120.288291,"village":"合群里","src":"市府","cid":"21939"},{"seq":16,"name":"海景街501號前","start":"19:12","end":"19:17","lat":22.698533,"lng":120.287603,"village":"合群里","src":"市府","cid":"20458"},{"seq":17,"name":"海景街405號前","start":"19:17","end":"19:22","lat":22.69776,"lng":120.287563,"village":"合群里","src":"市府","cid":"19503"},{"seq":18,"name":"緯六路215號前","start":"19:22","end":"19:27","lat":22.697351,"lng":120.287234,"village":"合群里","src":"市府","cid":"24614"},{"seq":19,"name":"緯九路213號前","start":"19:28","end":"19:33","lat":22.69554,"lng":120.287093,"village":"合群里","src":"市府","cid":"26781"},{"seq":20,"name":"軍校路35號前","start":"19:36","end":"19:37","lat":22.689229,"lng":120.292244,"village":"尾西里","src":"市府","cid":"10789"},{"seq":21,"name":"軍校路16號前","start":"19:37","end":"19:40","lat":22.688567,"lng":120.29223,"village":"廍北里","src":"市府","cid":"755"}]},{"id":"KH-左營區-KEF-5670-2","district":"左營區","area":"KEF-5670","trip":"2","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"翠峰路12號前","start":"21:17","end":"21:24","lat":22.671491,"lng":120.28958,"village":"海勝里","src":"市府","cid":"15404"},{"seq":2,"name":"翠峰路第八街量販店(翠峰社區前)","start":"21:25","end":"21:32","lat":22.672481,"lng":120.288411,"village":"海勝里","src":"市府","cid":"277"},{"seq":3,"name":"翠峰路50號前","start":"21:32","end":"21:38","lat":22.672669,"lng":120.288175,"village":"海勝里","src":"市府","cid":"10533"},{"seq":4,"name":"翠華路601巷109號前","start":"21:40","end":"21:45","lat":22.673002,"lng":120.289999,"village":"海勝里","src":"市府","cid":"5846"},{"seq":5,"name":"翠華路601巷40號前","start":"21:45","end":"21:55","lat":22.672798,"lng":120.290321,"village":"海勝里","src":"市府","cid":"20812"},{"seq":6,"name":"翠華路601巷70號前","start":"21:56","end":"21:58","lat":22.673922,"lng":120.290323,"village":"海勝里","src":"市府","cid":"22773"}]},{"id":"KH-左營區-KEF-5685-1","district":"左營區","area":"KEF-5685","trip":"1","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"新莊一路50號勝利國小非營利幼稚園前","start":"15:55","end":"15:57","lat":22.674045,"lng":120.296103,"village":"新下里","src":"市府","cid":"22231","garbage_days":[1,2,4,5]},{"seq":2,"name":"華夏路899號前","start":"16:20","end":"16:23","lat":22.679901,"lng":120.303774,"village":"新光里","src":"市府","cid":"12952"},{"seq":3,"name":"華夏路575號前(8巷口)","start":"16:24","end":"16:27","lat":22.676342,"lng":120.300738,"village":"新光里","src":"市府","cid":"3374"},{"seq":4,"name":"文智路221號前路口","start":"16:27","end":"16:30","lat":22.676723,"lng":120.299794,"village":"新光里","src":"市府","cid":"15612"},{"seq":5,"name":"文智路196號前","start":"16:30","end":"16:34","lat":22.677087,"lng":120.299091,"village":"新下里","src":"市府","cid":"9516"},{"seq":6,"name":"新庄仔路264號前","start":"16:34","end":"16:40","lat":22.675765,"lng":120.299601,"village":"新下里","src":"市府","cid":"20378"},{"seq":7,"name":"至真路560號前","start":"16:41","end":"16:44","lat":22.674322,"lng":120.298491,"village":"新下里","src":"市府","cid":"18950"},{"seq":8,"name":"政德路38號前","start":"16:44","end":"16:48","lat":22.674556,"lng":120.298053,"village":"新下里","src":"市府","cid":"25677"},{"seq":9,"name":"重吉路40號前","start":"16:49","end":"16:53","lat":22.675543,"lng":120.297878,"village":"新下里","src":"市府","cid":"13125"},{"seq":10,"name":"華夏路391號前","start":"16:54","end":"16:56","lat":22.673298,"lng":120.298464,"village":"新下里","src":"市府","cid":"24512"},{"seq":11,"name":"華夏路325號前(永信水族館)","start":"16:59","end":"17:00","lat":22.671373,"lng":120.297316,"village":"新下里","src":"市府","cid":"8269"}]},{"id":"KH-左營區-KEF-5685-2","district":"左營區","area":"KEF-5685","trip":"2","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"新莊一路179號前","start":"18:15","end":"18:18","lat":22.672365,"lng":120.298901,"village":"新下里","src":"市府","cid":"16901"},{"seq":2,"name":"新庄仔路282巷1號前(星顯宮)","start":"18:19","end":"18:23","lat":22.673937,"lng":120.299558,"village":"新下里","src":"市府","cid":"17572"},{"seq":3,"name":"華夏路532號前旁","start":"18:23","end":"18:27","lat":22.675125,"lng":120.299936,"village":"新光里","src":"市府","cid":"9143"},{"seq":4,"name":"華夏路604巷口","start":"18:27","end":"18:30","lat":22.676429,"lng":120.300953,"village":"新光里","src":"市府","cid":"6683"},{"seq":5,"name":"崇德路410巷口","start":"18:31","end":"18:34","lat":22.677514,"lng":120.301009,"village":"新光里","src":"市府","cid":"16752"},{"seq":6,"name":"政德路119號前","start":"18:35","end":"18:40","lat":22.676027,"lng":120.298973,"village":"新下里","src":"市府","cid":"9849"},{"seq":7,"name":"重吉路與文智路口","start":"18:41","end":"18:43","lat":22.675709,"lng":120.297309,"village":"新下里","src":"市府","cid":"6517"},{"seq":8,"name":"政德路51號前","start":"18:44","end":"18:46","lat":22.674654,"lng":120.297869,"village":"新下里","src":"市府","cid":"15230"},{"seq":9,"name":"文智路221號前","start":"18:47","end":"18:50","lat":22.676733,"lng":120.299805,"village":"新光里","src":"市府","cid":"3002"}]},{"id":"KH-左營區-KEF-5685-3","district":"左營區","area":"KEF-5685","trip":"3","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"至真路171號前","start":"19:50","end":"19:53","lat":22.671372,"lng":120.303178,"village":"新光里","src":"市府","cid":"8681"},{"seq":2,"name":"至真路250號前","start":"19:53","end":"19:56","lat":22.672021,"lng":120.302272,"village":"新光里","src":"市府","cid":"4398"},{"seq":3,"name":"文上路88號前","start":"19:56","end":"20:00","lat":22.672593,"lng":120.301652,"village":"新光里","src":"市府","cid":"13472"},{"seq":4,"name":"至真路300巷口","start":"20:00","end":"20:03","lat":22.672575,"lng":120.300974,"village":"新光里","src":"市府","cid":"8752"},{"seq":5,"name":"至真路與文直路口","start":"20:03","end":"20:06","lat":22.672784,"lng":120.300574,"village":"新光里","src":"市府","cid":"15418"},{"seq":6,"name":"新庄仔路73巷口","start":"20:06","end":"20:10","lat":22.673258,"lng":120.300202,"village":"新光里","src":"市府","cid":"20808"},{"seq":7,"name":"文萊路136號前","start":"20:10","end":"20:14","lat":22.674601,"lng":120.300628,"village":"新光里","src":"市府","cid":"1429"},{"seq":8,"name":"文萊路170巷口","start":"20:14","end":"20:18","lat":22.675026,"lng":120.301129,"village":"新光里","src":"市府","cid":"5537"},{"seq":9,"name":"文萊路236號前","start":"20:18","end":"20:20","lat":22.676144,"lng":120.301664,"village":"新光里","src":"市府","cid":"11991"},{"seq":10,"name":"文萊路陸與崇德路口","start":"20:21","end":"20:25","lat":22.676776,"lng":120.302271,"village":"新光里","src":"市府","cid":"12399"},{"seq":11,"name":"文萊路288號前(290號前)","start":"20:25","end":"20:30","lat":22.677346,"lng":120.302654,"village":"新光里","src":"市府","cid":"2855"},{"seq":12,"name":"立莊路35巷口","start":"21:15","end":"21:20","lat":22.675289,"lng":120.303553,"village":"新光里","src":"市府","cid":"15680"},{"seq":13,"name":"立莊路12號前","start":"21:20","end":"21:23","lat":22.674776,"lng":120.303396,"village":"新光里","src":"市府","cid":"28211"},{"seq":14,"name":"文康路163巷口","start":"21:24","end":"21:29","lat":22.674691,"lng":120.304494,"village":"新光里","src":"市府","cid":"3614"},{"seq":15,"name":"文康路129巷16號旁巷口(立忠路38巷)","start":"21:29","end":"21:31","lat":22.674188,"lng":120.303626,"village":"新光里","src":"市府","cid":"3126"},{"seq":16,"name":"立大路50巷17弄口","start":"21:31","end":"21:34","lat":22.674644,"lng":120.302499,"village":"新光里","src":"市府","cid":"3935"},{"seq":17,"name":"立中路76巷11號前","start":"21:34","end":"21:36","lat":22.673741,"lng":120.302558,"village":"新光里","src":"市府","cid":"7327"},{"seq":18,"name":"立大路6號前","start":"21:36","end":"21:38","lat":22.673998,"lng":120.301377,"village":"新光里","src":"市府","cid":"15599"},{"seq":19,"name":"立大路與立莊路35巷口","start":"21:39","end":"21:43","lat":22.675813,"lng":120.302601,"village":"新光里","src":"市府","cid":"13155"},{"seq":20,"name":"立大路與重上街口","start":"21:43","end":"21:48","lat":22.676843,"lng":120.303374,"village":"新光里","src":"市府","cid":"6450"},{"seq":21,"name":"立莊路與重上街口","start":"21:48","end":"21:50","lat":22.676246,"lng":120.304348,"village":"新光里","src":"市府","cid":"4679"},{"seq":22,"name":"重上街164巷口","start":"21:50","end":"21:52","lat":22.676063,"lng":120.304755,"village":"新光里","src":"市府","cid":"16302"},{"seq":23,"name":"文康路與重上街口","start":"21:52","end":"21:56","lat":22.675746,"lng":120.305187,"village":"新光里","src":"市府","cid":"24781"},{"seq":24,"name":"立莊路與崇德路口","start":"21:56","end":"22:00","lat":22.675634,"lng":120.303898,"village":"新光里","src":"市府","cid":"26040"}]},{"id":"KH-左營區-KEF-5831-1","district":"左營區","area":"KEF-5831","trip":"1","plate":true,"garbage_days":[1,2,3,4,5,6,7],"recycle_days":[],"stops":[{"seq":1,"name":"榮總路與榮佑路口","start":"07:00","end":"07:10","lat":22.681695,"lng":120.321752,"village":"福山里","src":"市府","cid":"22473"},{"seq":2,"name":"華夏路與重義路口","start":"07:20","end":"07:35","lat":22.686442,"lng":120.3124,"village":"福山里","src":"市府","cid":"22051"},{"seq":3,"name":"華夏路與曾子路口","start":"07:45","end":"07:52","lat":22.68116,"lng":120.305203,"village":"新光里","src":"市府","cid":"2813"},{"seq":4,"name":"崇德路與文康路口","start":"08:00","end":"08:10","lat":22.6751,"lng":120.304779,"village":"新光里","src":"市府","cid":"11335"},{"seq":5,"name":"海功路40巷口(聖心幼兒園旁)","start":"08:20","end":"08:23","lat":22.693303,"lng":120.296162,"village":"進學里","src":"市府","cid":"3161"},{"seq":6,"name":"緯六路268號","start":"08:25","end":"08:30","lat":22.697419,"lng":120.286766,"village":"合群里","src":"市府","cid":"8393"},{"seq":7,"name":"果峰街12巷全家超商對面(第1.12棟)","start":"08:45","end":"08:55","lat":22.67129,"lng":120.287815,"village":"果惠里","src":"市府","cid":"17175"},{"seq":8,"name":"華夏路與新莊一路口","start":"09:05","end":"09:10","lat":22.67281,"lng":120.298207,"village":"新下里","src":"市府","cid":"18610"},{"seq":9,"name":"富國路與保靖路口","start":"09:20","end":"09:30","lat":22.663709,"lng":120.306624,"village":"新上里","src":"市府","cid":"17978"}]},{"id":"KH-左營區-KEF-5835-1","district":"左營區","area":"KEF-5835","trip":"1","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"重信路397號","start":"16:18","end":"16:22","lat":22.682042,"lng":120.312226,"village":"福山里","src":"市府","cid":"3592"},{"seq":2,"name":"重信路365號前","start":"16:24","end":"16:26","lat":22.681567,"lng":120.313513,"village":"福山里","src":"市府","cid":"10631"},{"seq":3,"name":"重信路240號","start":"16:28","end":"16:31","lat":22.681462,"lng":120.314437,"village":"福山里","src":"市府","cid":"1127"},{"seq":4,"name":"自由四路152號前","start":"16:32","end":"16:35","lat":22.682713,"lng":120.314485,"village":"福山里","src":"市府","cid":"718"},{"seq":5,"name":"文自路740號","start":"16:36","end":"16:41","lat":22.68346,"lng":120.314139,"village":"福山里","src":"市府","cid":"4848"},{"seq":6,"name":"文自路836號前","start":"16:42","end":"16:47","lat":22.684469,"lng":120.315061,"village":"福山里","src":"市府","cid":"25635"},{"seq":7,"name":"文自路880號","start":"16:48","end":"16:51","lat":22.684984,"lng":120.315501,"village":"福山里","src":"市府","cid":"28228"},{"seq":8,"name":"文自路956號前","start":"16:52","end":"16:55","lat":22.685994,"lng":120.316577,"village":"福山里","src":"市府","cid":"9797"},{"seq":9,"name":"文自路1082號","start":"16:56","end":"16:59","lat":22.688148,"lng":120.317753,"village":"福山里","src":"市府","cid":"7144"},{"seq":10,"name":"博愛四路455號(警察廣播電台)前","start":"16:59","end":"17:00","lat":22.688005,"lng":120.31718,"village":"福山里","src":"市府","cid":"26750"},{"seq":11,"name":"文府路466號前","start":"17:02","end":"17:03","lat":22.691314,"lng":120.316123,"village":"福山里","src":"市府","cid":"3870"},{"seq":12,"name":"文府路556號前","start":"17:04","end":"17:05","lat":22.690816,"lng":120.317855,"village":"福山里","src":"市府","cid":"11717"},{"seq":13,"name":"文學路582號前(文學公園)","start":"17:06","end":"17:08","lat":22.689903,"lng":120.318401,"village":"福山里","src":"市府","cid":"25433"},{"seq":14,"name":"文學路666號前","start":"17:09","end":"17:12","lat":22.689512,"lng":120.319373,"village":"福山里","src":"市府","cid":"27944"},{"seq":15,"name":"文學路686號前","start":"17:13","end":"17:16","lat":22.68918,"lng":120.319549,"village":"福山里","src":"市府","cid":"14419"},{"seq":16,"name":"自由四路501號前","start":"17:17","end":"17:20","lat":22.687746,"lng":120.318959,"village":"福山里","src":"市府","cid":"17684"},{"seq":17,"name":"自由四路399號前","start":"17:21","end":"17:22","lat":22.686118,"lng":120.317518,"village":"福山里","src":"市府","cid":"19252"},{"seq":18,"name":"自由四路402號前","start":"17:22","end":"17:23","lat":22.686107,"lng":120.317745,"village":"福山里","src":"市府","cid":"15656"},{"seq":19,"name":"文恩路165號","start":"17:24","end":"17:27","lat":22.68689,"lng":120.319353,"village":"福山里","src":"市府","cid":"3005"},{"seq":20,"name":"文恩路105號前","start":"17:28","end":"17:30","lat":22.685939,"lng":120.318548,"village":"福山里","src":"市府","cid":"8469"}]},{"id":"KH-左營區-KEF-5835-2","district":"左營區","area":"KEF-5835","trip":"2","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"文慈路156號前","start":"18:50","end":"18:54","lat":22.681937,"lng":120.318086,"village":"福山里","src":"市府","cid":"7953"},{"seq":2,"name":"文慈路192之1號","start":"18:54","end":"18:56","lat":22.682821,"lng":120.31814,"village":"福山里","src":"市府","cid":"26272"},{"seq":3,"name":"文慈路與重愛路口(公園旁)","start":"18:56","end":"19:02","lat":22.683544,"lng":120.318462,"village":"福山里","src":"市府","cid":"7676"},{"seq":4,"name":"重孝路8號","start":"19:03","end":"19:07","lat":22.684508,"lng":120.3189,"village":"福山里","src":"市府","cid":"7462"},{"seq":5,"name":"重孝路52號","start":"19:07","end":"19:11","lat":22.685266,"lng":120.318033,"village":"福山里","src":"市府","cid":"17093"},{"seq":6,"name":"文恩路1號","start":"19:12","end":"19:15","lat":22.684425,"lng":120.317025,"village":"福山里","src":"市府","cid":"23166"},{"seq":7,"name":"重愛路13號前","start":"19:17","end":"19:22","lat":22.683089,"lng":120.319363,"village":"福山里","src":"市府","cid":"18089"},{"seq":8,"name":"民族一路961號前","start":"19:23","end":"19:26","lat":22.682277,"lng":120.319578,"village":"福山里","src":"市府","cid":"11436"},{"seq":9,"name":"民族一路899號","start":"19:27","end":"19:30","lat":22.68098,"lng":120.319342,"village":"福山里","src":"市府","cid":"20970"}]},{"id":"KH-左營區-KEF-5835-3","district":"左營區","area":"KEF-5835","trip":"3","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"民族一路1014號前","start":"20:30","end":"20:32","lat":22.680515,"lng":120.319578,"village":"福山里","src":"市府","cid":"12234"},{"seq":2,"name":"民族一路1022之1號","start":"20:33","end":"20:35","lat":22.681911,"lng":120.31987,"village":"福山里","src":"市府","cid":"17471"},{"seq":3,"name":"民族一路1028-5號前(重愛路口)","start":"20:35","end":"20:37","lat":22.68291,"lng":120.320061,"village":"福山里","src":"市府","cid":"4272"},{"seq":4,"name":"民族一路1040之15號前","start":"20:38","end":"20:39","lat":22.684455,"lng":120.320383,"village":"福山里","src":"市府","cid":"19429"},{"seq":5,"name":"民族一路1078號","start":"20:40","end":"20:42","lat":22.686721,"lng":120.32078,"village":"福山里","src":"市府","cid":"22242"},{"seq":6,"name":"榮德街452號前","start":"20:44","end":"20:47","lat":22.687335,"lng":120.321338,"village":"福山里","src":"市府","cid":"24009"},{"seq":7,"name":"榮德街319號前","start":"20:48","end":"20:50","lat":22.686256,"lng":120.321123,"village":"福山里","src":"市府","cid":"6987"},{"seq":8,"name":"榮德街283號前","start":"20:50","end":"20:53","lat":22.685355,"lng":120.320973,"village":"福山里","src":"市府","cid":"7521"},{"seq":9,"name":"榮德街242號前","start":"20:54","end":"20:57","lat":22.68395,"lng":120.32067,"village":"福山里","src":"市府","cid":"5673"},{"seq":10,"name":"榮德街1號前","start":"20:58","end":"21:00","lat":22.680542,"lng":120.319919,"village":"福山里","src":"市府","cid":"20561"},{"seq":11,"name":"榮總路141巷與15號前","start":"21:00","end":"21:04","lat":22.680344,"lng":120.321025,"village":"福山里","src":"市府","cid":"21668"},{"seq":12,"name":"榮總路95號前","start":"21:05","end":"21:07","lat":22.679057,"lng":120.321734,"village":"福山里","src":"市府","cid":"9630"},{"seq":13,"name":"榮總路19號前","start":"21:07","end":"21:09","lat":22.678356,"lng":120.321757,"village":"福山里","src":"市府","cid":"16405"},{"seq":14,"name":"榮成三街39號前","start":"21:11","end":"21:12","lat":22.679247,"lng":120.320947,"village":"福山里","src":"市府","cid":"9415"},{"seq":15,"name":"榮耀街15號前","start":"21:13","end":"21:15","lat":22.679604,"lng":120.321217,"village":"福山里","src":"市府","cid":"21395"},{"seq":16,"name":"榮總路8巷1號前","start":"21:18","end":"21:21","lat":22.682391,"lng":120.322306,"village":"福山里","src":"市府","cid":"1142"},{"seq":17,"name":"榮總路8巷90號前(榮華幼稚園前)","start":"21:23","end":"21:27","lat":22.684207,"lng":120.32377,"village":"福山里","src":"市府","cid":"28109"},{"seq":18,"name":"榮總路446號前","start":"21:30","end":"21:33","lat":22.685746,"lng":120.321949,"village":"福山里","src":"市府","cid":"2307"},{"seq":19,"name":"榮總路488號前","start":"21:34","end":"21:37","lat":22.686806,"lng":120.322219,"village":"福山里","src":"市府","cid":"2434"},{"seq":20,"name":"榮總路532號前","start":"21:38","end":"21:41","lat":22.687696,"lng":120.322132,"village":"福山里","src":"市府","cid":"1305"},{"seq":21,"name":"榮總路566號前","start":"21:42","end":"21:43","lat":22.687797,"lng":120.321575,"village":"福山里","src":"市府","cid":"20051"},{"seq":22,"name":"榮總路221號前","start":"21:45","end":"21:48","lat":22.683173,"lng":120.321595,"village":"福山里","src":"市府","cid":"4310"},{"seq":23,"name":"榮總路181號","start":"21:49","end":"21:52","lat":22.681043,"lng":120.321671,"village":"福山里","src":"市府","cid":"6174"}]},{"id":"KH-左營區-KEH-5368-1","district":"左營區","area":"KEH-5368","trip":"1","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"立信路246之1號前(教會)","start":"16:06","end":"16:09","lat":22.667254,"lng":120.304236,"village":"新下里","src":"市府","cid":"460"},{"seq":2,"name":"富民公園前","start":"16:10","end":"16:14","lat":22.667413,"lng":120.305609,"village":"新下里","src":"市府","cid":"10740"},{"seq":3,"name":"大順一路91號前","start":"16:22","end":"16:25","lat":22.65619,"lng":120.311295,"village":"新上里","src":"市府","cid":"14729","garbage_days":[1,2,4,5]},{"seq":4,"name":"自由二路6巷45號前","start":"16:29","end":"16:33","lat":22.658953,"lng":120.310072,"village":"新上里","src":"市府","cid":"22267"},{"seq":5,"name":"至聖路2號前","start":"16:34","end":"16:39","lat":22.659685,"lng":120.311415,"village":"新上里","src":"市府","cid":"16021"},{"seq":6,"name":"自由二路100號前","start":"16:40","end":"16:43","lat":22.659987,"lng":120.308849,"village":"新上里","src":"市府","cid":"24768"},{"seq":7,"name":"明誠二路261巷口","start":"16:45","end":"16:49","lat":22.660925,"lng":120.309588,"village":"新上里","src":"市府","cid":"8714"}]},{"id":"KH-左營區-KEH-5368-2","district":"左營區","area":"KEH-5368","trip":"2","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"光興街35號前","start":"17:49","end":"17:53","lat":22.660244,"lng":120.310033,"village":"新上里","src":"市府","cid":"23218"},{"seq":2,"name":"明誠二路204號前","start":"17:54","end":"17:58","lat":22.661058,"lng":120.309556,"village":"新上里","src":"市府","cid":"9602"},{"seq":3,"name":"自由二路142巷口","start":"18:01","end":"18:04","lat":22.66173,"lng":120.308796,"village":"新上里","src":"市府","cid":"3185"},{"seq":4,"name":"自由二路142巷與辛亥路口","start":"18:04","end":"18:08","lat":22.661763,"lng":120.309446,"village":"新上里","src":"市府","cid":"15397"},{"seq":5,"name":"明華一路70號前","start":"18:09","end":"18:13","lat":22.662888,"lng":120.309345,"village":"新上里","src":"市府","cid":"893"},{"seq":6,"name":"自由二路276號前","start":"18:15","end":"18:18","lat":22.66422,"lng":120.30823,"village":"新上里","src":"市府","cid":"25201"},{"seq":7,"name":"自由二路378號前","start":"18:20","end":"18:23","lat":22.66668,"lng":120.309142,"village":"新上里","src":"市府","cid":"25879"},{"seq":8,"name":"新庄仔路766巷口","start":"18:24","end":"18:27","lat":22.668215,"lng":120.311467,"village":"新上里","src":"市府","cid":"4823"}]},{"id":"KH-左營區-KEH-5368-3","district":"左營區","area":"KEH-5368","trip":"3","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"光興街177巷口","start":"19:19","end":"19:22","lat":22.662813,"lng":120.311013,"village":"新上里","src":"市府","cid":"25160"},{"seq":2,"name":"裕誠路147號旁","start":"19:23","end":"19:27","lat":22.663856,"lng":120.31162,"village":"新上里","src":"市府","cid":"28338"},{"seq":3,"name":"裕誠路168巷口","start":"19:28","end":"19:33","lat":22.664276,"lng":120.311179,"village":"新上里","src":"市府","cid":"28188"},{"seq":4,"name":"裕誠路192巷口","start":"19:34","end":"19:37","lat":22.664479,"lng":120.310514,"village":"新上里","src":"市府","cid":"2693"},{"seq":5,"name":"辛亥路300號前","start":"19:38","end":"19:43","lat":22.666497,"lng":120.310373,"village":"新上里","src":"市府","cid":"13884"},{"seq":6,"name":"辛亥路203巷口(幼稚園)","start":"19:44","end":"19:45","lat":22.665238,"lng":120.31011,"village":"新上里","src":"市府","cid":"2046"},{"seq":7,"name":"裕誠路與辛亥路口(自助餐)","start":"19:46","end":"19:49","lat":22.664379,"lng":120.309822,"village":"新上里","src":"市府","cid":"9961"},{"seq":8,"name":"光興街177巷50號前","start":"19:50","end":"19:52","lat":22.663082,"lng":120.310333,"village":"新上里","src":"市府","cid":"16491"},{"seq":9,"name":"辛亥路146號前","start":"19:53","end":"19:56","lat":22.663466,"lng":120.309546,"village":"新上里","src":"市府","cid":"9907"}]},{"id":"KH-左營區-KEH-5368-4","district":"左營區","area":"KEH-5368","trip":"4","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"自由二路水利會大樓前","start":"20:44","end":"20:46","lat":22.661269,"lng":120.308752,"village":"新上里","src":"市府","cid":"8476"},{"seq":2,"name":"至聖路與光興街口","start":"20:48","end":"20:53","lat":22.659615,"lng":120.310217,"village":"新上里","src":"市府","cid":"18296"},{"seq":3,"name":"至聖路75號前","start":"20:54","end":"20:57","lat":22.659609,"lng":120.309201,"village":"新上里","src":"市府","cid":"24918"},{"seq":4,"name":"自由二路142巷口","start":"20:58","end":"21:01","lat":22.661794,"lng":120.308766,"village":"新上里","src":"市府","cid":"26965"},{"seq":5,"name":"天祥二路61巷12弄前","start":"21:10","end":"21:12","lat":22.668129,"lng":120.314498,"village":"新上里","src":"市府","cid":"27470"},{"seq":6,"name":"天祥二路61巷24弄前","start":"21:14","end":"21:17","lat":22.667553,"lng":120.314541,"village":"新上里","src":"市府","cid":"2822"},{"seq":7,"name":"天祥二路111巷50號旁","start":"21:19","end":"21:24","lat":22.667529,"lng":120.313055,"village":"新上里","src":"市府","cid":"23613"},{"seq":8,"name":"新庄仔路766巷16號旁","start":"21:25","end":"21:27","lat":22.667809,"lng":120.311306,"village":"新上里","src":"市府","cid":"15161"},{"seq":9,"name":"新上街86號前","start":"21:28","end":"21:30","lat":22.667957,"lng":120.310681,"village":"新上里","src":"市府","cid":"16658"},{"seq":10,"name":"自由二路456號旁","start":"21:30","end":"21:33","lat":22.668219,"lng":120.309705,"village":"新上里","src":"市府","cid":"12364"},{"seq":11,"name":"新中街81號前","start":"21:34","end":"21:35","lat":22.667749,"lng":120.310129,"village":"新上里","src":"市府","cid":"23305"},{"seq":12,"name":"新中街75號前","start":"21:36","end":"21:39","lat":22.667576,"lng":120.31067,"village":"新上里","src":"市府","cid":"19285"},{"seq":13,"name":"新中街53號前","start":"21:40","end":"21:43","lat":22.667447,"lng":120.311266,"village":"新上里","src":"市府","cid":"21223"},{"seq":14,"name":"新中街33-1號前","start":"21:44","end":"21:46","lat":22.667274,"lng":120.312012,"village":"新上里","src":"市府","cid":"2651"},{"seq":15,"name":"新吉街35號前","start":"21:46","end":"21:48","lat":22.666779,"lng":120.311985,"village":"新上里","src":"市府","cid":"25057"},{"seq":16,"name":"新庄仔路788巷60號前","start":"21:48","end":"21:50","lat":22.666249,"lng":120.311936,"village":"新上里","src":"市府","cid":"579"},{"seq":17,"name":"新下街94號前","start":"21:51","end":"21:53","lat":22.666972,"lng":120.309817,"village":"新上里","src":"市府","cid":"24131"},{"seq":18,"name":"自由二路412號前","start":"21:54","end":"21:57","lat":22.667482,"lng":120.309353,"village":"新上里","src":"市府","cid":"8747"}]},{"id":"KH-左營區-KEH-6253-1","district":"左營區","area":"KEH-6253","trip":"1","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"海功路60號(祥和山莊)","start":"16:13","end":"16:15","lat":22.694279,"lng":120.296093,"village":"永清里","src":"市府","cid":"13104"},{"seq":2,"name":"進學路1號(左營派出所)","start":"16:17","end":"16:21","lat":22.690967,"lng":120.295469,"village":"埤西里","src":"市府","cid":"4976"},{"seq":3,"name":"實踐路5號對面(左營區公所)","start":"16:22","end":"16:25","lat":22.689933,"lng":120.294784,"village":"埤西里","src":"市府","cid":"3193"},{"seq":4,"name":"左營大路325號前","start":"16:28","end":"16:31","lat":22.68688,"lng":120.292457,"village":"埤西里","src":"市府","cid":"993"},{"seq":5,"name":"左營大路309之1號前","start":"16:31","end":"16:34","lat":22.686719,"lng":120.292051,"village":"埤西里","src":"市府","cid":"3236"},{"seq":6,"name":"左營大路301號前","start":"16:34","end":"16:37","lat":22.68664,"lng":120.291865,"village":"進學里","src":"市府","cid":"10848"},{"seq":7,"name":"左營大路275號前","start":"16:37","end":"16:40","lat":22.686311,"lng":120.29112,"village":"進學里","src":"市府","cid":"14213"},{"seq":8,"name":"左營大路219號前(寶島眼鏡)","start":"16:40","end":"16:43","lat":22.685789,"lng":120.290012,"village":"廍北里","src":"市府","cid":"4993"},{"seq":9,"name":"左營大路167號前","start":"16:44","end":"16:47","lat":22.684583,"lng":120.28939,"village":"廍北里","src":"市府","cid":"11691"},{"seq":10,"name":"左營大路139之1號前","start":"16:47","end":"16:50","lat":22.683861,"lng":120.289022,"village":"頂西里","src":"市府","cid":"6847"},{"seq":11,"name":"左營大路99號前(舊城派出所)","start":"16:51","end":"16:54","lat":22.682687,"lng":120.288448,"village":"頂西里","src":"市府","cid":"11140"},{"seq":12,"name":"左營大路73號前","start":"16:54","end":"16:56","lat":22.681958,"lng":120.288082,"village":"路東里","src":"市府","cid":"20232"},{"seq":13,"name":"左營大路49號前","start":"16:56","end":"17:00","lat":22.681127,"lng":120.28762,"village":"路東里","src":"市府","cid":"17506"},{"seq":14,"name":"左營大路3號前(南站)","start":"17:01","end":"17:02","lat":22.679345,"lng":120.287184,"village":"路東里","src":"市府","cid":"7715"}]},{"id":"KH-左營區-KEH-6253-2","district":"左營區","area":"KEH-6253","trip":"2","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"勝利路95號前","start":"18:50","end":"18:51","lat":22.678431,"lng":120.292767,"village":"埤東里","src":"市府","cid":"5898"},{"seq":2,"name":"勝利路73號前","start":"18:51","end":"18:52","lat":22.677936,"lng":120.293056,"village":"埤東里","src":"市府","cid":"5172"},{"seq":3,"name":"勝利路41之1號前","start":"18:52","end":"18:53","lat":22.677411,"lng":120.293303,"village":"埤東里","src":"市府","cid":"16124"},{"seq":4,"name":"城峰路357號前","start":"18:54","end":"18:56","lat":22.676895,"lng":120.292839,"village":"埤東里","src":"市府","cid":"26579"},{"seq":5,"name":"城峰路307號前","start":"18:56","end":"18:57","lat":22.67602,"lng":120.292037,"village":"埤東里","src":"市府","cid":"12176"},{"seq":6,"name":"城峰路261巷1號","start":"18:57","end":"18:58","lat":22.675436,"lng":120.291243,"village":"埤東里","src":"市府","cid":"17611"},{"seq":7,"name":"慕義巷1號前","start":"18:59","end":"19:01","lat":22.676005,"lng":120.29215,"village":"埤東里","src":"市府","cid":"14966"},{"seq":8,"name":"勝利路70號前","start":"19:02","end":"19:04","lat":22.678396,"lng":120.292885,"village":"埤東里","src":"市府","cid":"3661"},{"seq":9,"name":"勝利路128之2號前","start":"19:05","end":"19:08","lat":22.680436,"lng":120.290932,"village":"埤東里","src":"市府","cid":"8056"},{"seq":10,"name":"左營大路2-45號前","start":"19:13","end":"19:15","lat":22.676189,"lng":120.287359,"village":"自助里","src":"市府","cid":"18696"},{"seq":11,"name":"先鋒路403號前","start":"19:30","end":"19:31","lat":22.680861,"lng":120.282596,"village":"崇實里","src":"市府","cid":"17451"},{"seq":12,"name":"先鋒路347號口","start":"19:32","end":"19:34","lat":22.679677,"lng":120.282538,"village":"崇實里","src":"市府","cid":"7640"},{"seq":13,"name":"先鋒路321號口","start":"19:35","end":"19:38","lat":22.679099,"lng":120.282649,"village":"崇實里","src":"市府","cid":"16815"},{"seq":14,"name":"先鋒路303號口","start":"19:38","end":"19:41","lat":22.678723,"lng":120.282628,"village":"崇實里","src":"市府","cid":"5284"},{"seq":15,"name":"崇實路180號前(空地旁)","start":"19:42","end":"19:44","lat":22.677882,"lng":120.282574,"village":"崇實里","src":"市府","cid":"7066"},{"seq":16,"name":"崇實路226號前","start":"19:45","end":"19:47","lat":22.677842,"lng":120.281458,"village":"崇實里","src":"市府","cid":"3745"},{"seq":17,"name":"先勝路36號前","start":"19:48","end":"19:51","lat":22.678639,"lng":120.281184,"village":"崇實里","src":"市府","cid":"3695"},{"seq":18,"name":"先勝路88號前","start":"19:52","end":"19:55","lat":22.679543,"lng":120.281165,"village":"崇實里","src":"市府","cid":"200"},{"seq":19,"name":"先勝路110號(洗衣店前)","start":"19:56","end":"19:57","lat":22.680396,"lng":120.281029,"village":"崇實里","src":"市府","cid":"13360"},{"seq":20,"name":"介壽路與先勝路(7-11商店前)","start":"19:58","end":"20:00","lat":22.681326,"lng":120.281083,"village":"崇實里","src":"市府","cid":"9713"}]},{"id":"KH-左營區-KEH-6253-3","district":"左營區","area":"KEH-6253","trip":"3","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"文守路168巷3弄口與5弄口","start":"20:58","end":"21:00","lat":22.671321,"lng":120.316566,"village":"菜公里","src":"市府","cid":"13257"},{"seq":2,"name":"文守路43巷18號前","start":"21:05","end":"21:06","lat":22.669629,"lng":120.314931,"village":"菜公里","src":"市府","cid":"2890"},{"seq":3,"name":"文才街50號前","start":"21:07","end":"21:10","lat":22.670649,"lng":120.315141,"village":"菜公里","src":"市府","cid":"4841"},{"seq":4,"name":"文才街126號前","start":"21:10","end":"21:13","lat":22.671443,"lng":120.315355,"village":"菜公里","src":"市府","cid":"20085"},{"seq":5,"name":"文才街188號前","start":"21:14","end":"21:16","lat":22.672169,"lng":120.315147,"village":"菜公里","src":"市府","cid":"23513"},{"seq":6,"name":"文才街與文育路口(快可麗大樓)","start":"21:17","end":"21:21","lat":22.672386,"lng":120.31419,"village":"菜公里","src":"市府","cid":"17433"},{"seq":7,"name":"文才街286號前","start":"21:21","end":"21:25","lat":22.672673,"lng":120.313477,"village":"菜公里","src":"市府","cid":"18680"},{"seq":8,"name":"重立路21號前(自由自在大樓)","start":"21:26","end":"21:32","lat":22.672404,"lng":120.312648,"village":"菜公里","src":"市府","cid":"15929"},{"seq":9,"name":"自由三路202巷89號前","start":"21:33","end":"21:34","lat":22.671722,"lng":120.313266,"village":"菜公里","src":"市府","cid":"18184"},{"seq":10,"name":"文才街199巷29號前","start":"21:34","end":"21:36","lat":22.672227,"lng":120.314131,"village":"菜公里","src":"市府","cid":"3706"},{"seq":11,"name":"文育路與立明街口","start":"21:38","end":"21:40","lat":22.673543,"lng":120.314674,"village":"菜公里","src":"市府","cid":"18348"},{"seq":12,"name":"文守路303號前","start":"21:40","end":"21:41","lat":22.673917,"lng":120.315734,"village":"菜公里","src":"市府","cid":"8507"},{"seq":13,"name":"文守路235號前","start":"21:42","end":"21:43","lat":22.673012,"lng":120.316294,"village":"菜公里","src":"市府","cid":"9769"},{"seq":14,"name":"文守路與孟子路口","start":"21:43","end":"21:44","lat":22.672477,"lng":120.316219,"village":"菜公里","src":"市府","cid":"12371"},{"seq":15,"name":"文守路137巷口(139號前)","start":"21:44","end":"21:45","lat":22.671457,"lng":120.314752,"village":"菜公里","src":"市府","cid":"20273"}]},{"id":"KH-左營區-KEH-6609-1","district":"左營區","area":"KEH-6609","trip":"1","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"大中二路222號前","start":"16:20","end":"16:23","lat":22.679753,"lng":120.313055,"village":"福山里","src":"市府","cid":"10199"},{"seq":2,"name":"重信路24巷口","start":"16:30","end":"16:32","lat":22.683477,"lng":120.315925,"village":"福山里","src":"市府","cid":"13623"},{"seq":3,"name":"重信路與文學路口","start":"16:37","end":"16:40","lat":22.685291,"lng":120.309246,"village":"菜公里","src":"市府","cid":"16411"},{"seq":4,"name":"文府路24巷口","start":"16:41","end":"16:44","lat":22.686221,"lng":120.309042,"village":"菜公里","src":"市府","cid":"235"},{"seq":5,"name":"文府路180號前","start":"16:45","end":"16:49","lat":22.688389,"lng":120.311413,"village":"菜公里","src":"市府","cid":"21110"},{"seq":6,"name":"文府路240號前","start":"16:50","end":"16:53","lat":22.68919,"lng":120.312367,"village":"菜公里","src":"市府","cid":"20636"},{"seq":7,"name":"文府路342號前","start":"16:54","end":"16:58","lat":22.69032,"lng":120.313581,"village":"福山里","src":"市府","cid":"3845"},{"seq":8,"name":"文學路與重忠路口","start":"16:59","end":"17:01","lat":22.689825,"lng":120.315243,"village":"福山里","src":"市府","cid":"24459"},{"seq":9,"name":"文學路289號前","start":"17:02","end":"17:04","lat":22.689201,"lng":120.314353,"village":"福山里","src":"市府","cid":"4484"},{"seq":10,"name":"文學路與重愛路口","start":"17:05","end":"17:08","lat":22.687812,"lng":120.312719,"village":"菜公里","src":"市府","cid":"4660"},{"seq":11,"name":"文學路185號前","start":"17:08","end":"17:11","lat":22.687085,"lng":120.311877,"village":"菜公里","src":"市府","cid":"21419"},{"seq":12,"name":"重義路與華夏路口","start":"17:12","end":"17:15","lat":22.686588,"lng":120.312229,"village":"菜公里","src":"市府","cid":"16086"},{"seq":13,"name":"重義路與文川路口","start":"17:16","end":"17:20","lat":22.685548,"lng":120.313666,"village":"福山里","src":"市府","cid":"23152"},{"seq":14,"name":"重愛路與文天路口","start":"17:21","end":"17:24","lat":22.686895,"lng":120.314021,"village":"福山里","src":"市府","cid":"24713"},{"seq":15,"name":"華夏路1474號前","start":"17:25","end":"17:27","lat":22.688164,"lng":120.314986,"village":"福山里","src":"市府","cid":"16803"},{"seq":16,"name":"文天路與重仁路口","start":"17:28","end":"17:31","lat":22.688077,"lng":120.315568,"village":"福山里","src":"市府","cid":"15225"},{"seq":17,"name":"文川路485號前","start":"17:31","end":"17:33","lat":22.687046,"lng":120.315115,"village":"福山里","src":"市府","cid":"10171"}]},{"id":"KH-左營區-KEH-6609-2","district":"左營區","area":"KEH-6609","trip":"2","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"博愛公園(孟子路與立大路口)","start":"19:00","end":"19:05","lat":22.676986,"lng":120.305436,"village":"新光里","src":"市府","cid":"1464"},{"seq":2,"name":"孟子路與立大路口","start":"19:06","end":"19:11","lat":22.67776,"lng":120.304011,"village":"新光里","src":"市府","cid":"10421"},{"seq":3,"name":"孟子路638巷口","start":"19:11","end":"19:13","lat":22.67836,"lng":120.303132,"village":"新光里","src":"市府","cid":"10308"},{"seq":4,"name":"文萊路339號前","start":"19:13","end":"19:16","lat":22.677916,"lng":120.302741,"village":"新光里","src":"市府","cid":"903"},{"seq":5,"name":"重上街與華夏路口","start":"19:17","end":"19:19","lat":22.67776,"lng":120.301931,"village":"新光里","src":"市府","cid":"21771"},{"seq":6,"name":"華夏路716號前","start":"19:20","end":"19:22","lat":22.678213,"lng":120.302313,"village":"新光里","src":"市府","cid":"9237"},{"seq":7,"name":"孟子路與政德路口","start":"19:23","end":"19:27","lat":22.679352,"lng":120.301972,"village":"新光里","src":"市府","cid":"12020"},{"seq":8,"name":"重光路與政德路口","start":"19:28","end":"19:33","lat":22.680643,"lng":120.302986,"village":"新光里","src":"市府","cid":"8199"},{"seq":9,"name":"重光路72巷口","start":"19:34","end":"19:38","lat":22.68099,"lng":120.302576,"village":"菜公里","src":"市府","cid":"4242"},{"seq":10,"name":"政德路與曾子路口","start":"19:39","end":"19:43","lat":22.681959,"lng":120.304262,"village":"菜公里","src":"市府","cid":"20499"},{"seq":11,"name":"政德路與重政路口","start":"19:44","end":"19:48","lat":22.682491,"lng":120.304926,"village":"菜公里","src":"市府","cid":"1557"},{"seq":12,"name":"政德路803巷前","start":"19:49","end":"19:51","lat":22.683103,"lng":120.30566,"village":"菜公里","src":"市府","cid":"13267"},{"seq":13,"name":"政德路與重立路口","start":"19:51","end":"19:53","lat":22.683354,"lng":120.306007,"village":"菜公里","src":"市府","cid":"9348"},{"seq":14,"name":"華夏路1081號前","start":"19:54","end":"19:56","lat":22.683086,"lng":120.307274,"village":"菜公里","src":"市府","cid":"279"},{"seq":15,"name":"重立路與博愛三路口","start":"20:00","end":"20:02","lat":22.680356,"lng":120.309077,"village":"菜公里","src":"市府","cid":"19753"},{"seq":16,"name":"重立路與文川路口","start":"20:02","end":"20:05","lat":22.680931,"lng":120.308203,"village":"菜公里","src":"市府","cid":"5869"},{"seq":17,"name":"重景街22號前","start":"20:06","end":"20:09","lat":22.680708,"lng":120.307064,"village":"菜公里","src":"市府","cid":"15436"},{"seq":18,"name":"重立路與文水路口","start":"20:10","end":"20:12","lat":22.681946,"lng":120.307322,"village":"菜公里","src":"市府","cid":"18270"}]},{"id":"KH-左營區-KEH-6609-3","district":"左營區","area":"KEH-6609","trip":"3","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[2,5],"stops":[{"seq":1,"name":"文自路498號前","start":"21:02","end":"21:03","lat":22.678364,"lng":120.310653,"village":"菜公里","src":"市府","cid":"25373"},{"seq":2,"name":"文自路640巷口","start":"21:04","end":"21:07","lat":22.680836,"lng":120.31198,"village":"福山里","src":"市府","cid":"27837"},{"seq":3,"name":"文自路與重和路口","start":"21:08","end":"21:10","lat":22.683159,"lng":120.313824,"village":"福山里","src":"市府","cid":"3971"},{"seq":4,"name":"文自路825號前","start":"21:10","end":"21:13","lat":22.684417,"lng":120.314861,"village":"福山里","src":"市府","cid":"19849"},{"seq":5,"name":"文自路956號前","start":"21:14","end":"21:16","lat":22.685874,"lng":120.316666,"village":"福山里","src":"市府","cid":"3665"},{"seq":6,"name":"文自路1008號前","start":"21:16","end":"21:18","lat":22.686736,"lng":120.317264,"village":"福山里","src":"市府","cid":"25522"},{"seq":7,"name":"重愛路與文天路口","start":"21:20","end":"21:23","lat":22.686791,"lng":120.314026,"village":"福山里","src":"市府","cid":"8206"},{"seq":8,"name":"重仁路與文天路口","start":"21:24","end":"21:27","lat":22.688105,"lng":120.315487,"village":"福山里","src":"市府","cid":"27579"},{"seq":9,"name":"文府路與重仁路口","start":"21:29","end":"21:31","lat":22.69026,"lng":120.313468,"village":"福山里","src":"市府","cid":"1892"},{"seq":10,"name":"重忠路145號前","start":"21:32","end":"21:33","lat":22.690181,"lng":120.314932,"village":"福山里","src":"市府","cid":"9884"},{"seq":11,"name":"文學路289號前","start":"21:34","end":"21:35","lat":22.689316,"lng":120.31428,"village":"福山里","src":"市府","cid":"23690"},{"seq":12,"name":"文學路181號前","start":"21:36","end":"21:38","lat":22.687076,"lng":120.311682,"village":"福山里","src":"市府","cid":"2145"},{"seq":13,"name":"華夏路與重和路口","start":"21:39","end":"21:42","lat":22.685739,"lng":120.311201,"village":"福山里","src":"市府","cid":"5536"},{"seq":14,"name":"文川路315號前","start":"21:43","end":"21:46","lat":22.684321,"lng":120.312046,"village":"福山里","src":"市府","cid":"5794"},{"seq":15,"name":"文川路與重信路口","start":"21:46","end":"21:49","lat":22.683381,"lng":120.310957,"village":"福山里","src":"市府","cid":"13453"},{"seq":16,"name":"重建路1號前","start":"21:50","end":"21:51","lat":22.683045,"lng":120.310277,"village":"福山里","src":"市府","cid":"1172"},{"seq":17,"name":"華夏路與重建路口","start":"21:51","end":"21:53","lat":22.684264,"lng":120.309218,"village":"福山里","src":"市府","cid":"1721"},{"seq":18,"name":"華夏路1127號前","start":"21:54","end":"21:56","lat":22.684057,"lng":120.308627,"village":"福山里","src":"市府","cid":"6150"},{"seq":19,"name":"華夏路與重惠路口","start":"21:56","end":"21:58","lat":22.683764,"lng":120.308836,"village":"福山里","src":"市府","cid":"19864"},{"seq":20,"name":"重惠街與文川路口(博愛精誠大樓)","start":"21:58","end":"22:00","lat":22.682609,"lng":120.30979,"village":"福山里","src":"市府","cid":"13172"},{"seq":21,"name":"文川路與大中二路口","start":"22:01","end":"22:04","lat":22.682105,"lng":120.309356,"village":"福山里","src":"市府","cid":"1854"}]},{"id":"KH-左營區-KEH-6619-1","district":"左營區","area":"KEH-6619","trip":"1","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"翠華路1050號(左營火車站)","start":"16:03","end":"16:04","lat":22.675308,"lng":120.29458,"village":"埤東里","src":"市府","cid":"7530"},{"seq":2,"name":"翠華路687號(大義國中學校大門口內)","start":"16:05","end":"16:10","lat":22.674674,"lng":120.293046,"village":"埤東里","src":"市府","cid":"11008","garbage_days":[1,2,4,5]},{"seq":3,"name":"翠華路601巷109號前","start":"16:32","end":"16:40","lat":22.673377,"lng":120.289569,"village":"海勝里","src":"市府","cid":"660"},{"seq":4,"name":"翠華路601巷70號前","start":"16:40","end":"16:45","lat":22.673792,"lng":120.29035,"village":"海勝里","src":"市府","cid":"9783"},{"seq":5,"name":"海青工商(啟文路側門內)","start":"16:47","end":"16:55","lat":22.673312,"lng":120.284957,"village":"自助里","src":"市府","cid":"398","garbage_days":[1,2,4,5]},{"seq":6,"name":"左營大路2-24號前","start":"16:58","end":"17:00","lat":22.675394,"lng":120.286788,"village":"自助里","src":"市府","cid":"1471"},{"seq":7,"name":"左營大路2-47號前","start":"17:00","end":"17:02","lat":22.676362,"lng":120.286898,"village":"自助里","src":"市府","cid":"17701"},{"seq":8,"name":"忠信路2號前","start":"17:03","end":"17:05","lat":22.677283,"lng":120.287227,"village":"自助里","src":"市府","cid":"24731"},{"seq":9,"name":"左營大路4號前","start":"17:05","end":"17:07","lat":22.678515,"lng":120.287406,"village":"自助里","src":"市府","cid":"13042"},{"seq":10,"name":"左營大路12-2號前","start":"17:08","end":"17:10","lat":22.679704,"lng":120.287564,"village":"埤西里","src":"市府","cid":"24085"},{"seq":11,"name":"左營大路20號前","start":"17:11","end":"17:13","lat":22.680643,"lng":120.287665,"village":"埤西里","src":"市府","cid":"14573"},{"seq":12,"name":"勝利路183號前","start":"17:14","end":"17:15","lat":22.681495,"lng":120.288431,"village":"埤西里","src":"市府","cid":"27994"},{"seq":13,"name":"勝利路129之2號前","start":"17:16","end":"17:18","lat":22.680802,"lng":120.289688,"village":"埤西里","src":"市府","cid":"8557"}]},{"id":"KH-左營區-KEH-6619-2","district":"左營區","area":"KEH-6619","trip":"2","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"義民巷1號前","start":"18:55","end":"18:58","lat":22.680034,"lng":120.29001,"village":"埤北里","src":"市府","cid":"1409"},{"seq":2,"name":"義民巷34號","start":"18:58","end":"19:00","lat":22.679417,"lng":120.2898,"village":"埤北里","src":"市府","cid":"20598"},{"seq":3,"name":"義民巷123號前","start":"19:00","end":"19:02","lat":22.678786,"lng":120.289362,"village":"埤北里","src":"市府","cid":"16617"},{"seq":4,"name":"東自助新村271號前","start":"19:03","end":"19:04","lat":22.67818,"lng":120.288963,"village":"自助里","src":"市府","cid":"14835"},{"seq":5,"name":"東自助新村291之1號前","start":"19:04","end":"19:06","lat":22.678239,"lng":120.288365,"village":"自助里","src":"市府","cid":"4465"},{"seq":6,"name":"東自助新村321-1號前","start":"19:06","end":"19:07","lat":22.67829,"lng":120.287395,"village":"自助里","src":"市府","cid":"1049"},{"seq":7,"name":"左營大路6巷8號前","start":"19:09","end":"19:10","lat":22.679397,"lng":120.287907,"village":"埤北里","src":"市府","cid":"8251"},{"seq":8,"name":"左營大路6巷24號前","start":"19:10","end":"19:12","lat":22.679867,"lng":120.288277,"village":"埤北里","src":"市府","cid":"8002"},{"seq":9,"name":"左營大路6巷46號前","start":"19:12","end":"19:14","lat":22.680072,"lng":120.288749,"village":"埤北里","src":"市府","cid":"537"},{"seq":10,"name":"左營大路6巷75弄口","start":"19:14","end":"19:16","lat":22.680326,"lng":120.289346,"village":"埤北里","src":"市府","cid":"6383"},{"seq":11,"name":"埤子頭街56巷口","start":"19:17","end":"19:20","lat":22.68183,"lng":120.290566,"village":"埤東里","src":"市府","cid":"7564"},{"seq":12,"name":"店仔頂路19巷口前(廣場)","start":"19:20","end":"19:23","lat":22.68284,"lng":120.290822,"village":"埤東里","src":"市府","cid":"607"},{"seq":13,"name":"店仔頂路112巷口","start":"19:24","end":"19:27","lat":22.685004,"lng":120.290454,"village":"頂西里","src":"市府","cid":"2262"},{"seq":14,"name":"店仔頂路101巷口","start":"19:28","end":"19:30","lat":22.684799,"lng":120.290443,"village":"聖南里","src":"市府","cid":"958"},{"seq":15,"name":"店仔頂路81號前","start":"19:30","end":"19:32","lat":22.684439,"lng":120.29064,"village":"聖南里","src":"市府","cid":"11748"},{"seq":16,"name":"店仔頂路63巷口","start":"19:32","end":"19:34","lat":22.684061,"lng":120.290779,"village":"聖南里","src":"市府","cid":"13304"},{"seq":17,"name":"店仔頂路49巷口","start":"19:34","end":"19:36","lat":22.683431,"lng":120.290874,"village":"聖南里","src":"市府","cid":"260"},{"seq":18,"name":"店仔頂路19巷口","start":"19:36","end":"19:38","lat":22.682823,"lng":120.290812,"village":"城南里","src":"市府","cid":"4320"},{"seq":19,"name":"店仔頂路1號 (城隍廟) 前","start":"19:38","end":"19:40","lat":22.682206,"lng":120.290695,"village":"城南里","src":"市府","cid":"4295"},{"seq":20,"name":"埤子頭街2巷口前","start":"19:41","end":"19:43","lat":22.680609,"lng":120.290068,"village":"埤北里","src":"市府","cid":"19616"}]},{"id":"KH-左營區-KEH-6619-3","district":"左營區","area":"KEH-6619","trip":"3","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"大中二路781巷一弄口","start":"20:47","end":"20:49","lat":22.685538,"lng":120.303544,"village":"尾北里","src":"市府","cid":"10602"},{"seq":2,"name":"大中二路762號前","start":"20:50","end":"20:53","lat":22.686272,"lng":120.304191,"village":"尾北里","src":"市府","cid":"19755"},{"seq":3,"name":"菜公一路896號前","start":"20:54","end":"20:56","lat":22.686905,"lng":120.303678,"village":"尾北里","src":"市府","cid":"10857"},{"seq":4,"name":"站前南路133號前","start":"20:57","end":"20:59","lat":22.68783,"lng":120.302971,"village":"尾北里","src":"市府","cid":"10201"},{"seq":5,"name":"站前南路93號前","start":"21:00","end":"21:01","lat":22.687869,"lng":120.303764,"village":"尾北里","src":"市府","cid":"26038"},{"seq":6,"name":"站前南路61號前","start":"21:01","end":"21:03","lat":22.687549,"lng":120.3042,"village":"尾北里","src":"市府","cid":"5385"},{"seq":7,"name":"菜公一路829號前","start":"21:04","end":"21:06","lat":22.686843,"lng":120.304998,"village":"尾北里","src":"市府","cid":"11589"},{"seq":8,"name":"站前一街98號前","start":"21:07","end":"21:08","lat":22.688017,"lng":120.306464,"village":"尾北里","src":"市府","cid":"1090"},{"seq":9,"name":"站前一街與站前路61巷口","start":"21:09","end":"21:11","lat":22.688595,"lng":120.307008,"village":"尾北里","src":"市府","cid":"9765"},{"seq":10,"name":"半屏山後巷38號前","start":"21:12","end":"21:14","lat":22.689458,"lng":120.305942,"village":"尾北里","src":"市府","cid":"5654"},{"seq":11,"name":"高鐵路66號前","start":"21:22","end":"21:24","lat":22.683539,"lng":120.304343,"village":"菜公里","src":"市府","cid":"20478"},{"seq":12,"name":"高鐵路100號前","start":"21:24","end":"21:26","lat":22.683875,"lng":120.304869,"village":"菜公里","src":"市府","cid":"13703"},{"seq":13,"name":"高鐵路與重文街口","start":"21:26","end":"21:28","lat":22.68446,"lng":120.305631,"village":"菜公里","src":"市府","cid":"21349"},{"seq":14,"name":"重惠街與文科街口","start":"21:29","end":"21:34","lat":22.685063,"lng":120.307551,"village":"菜公里","src":"市府","cid":"3584"},{"seq":15,"name":"文府路24巷口","start":"21:35","end":"21:37","lat":22.68617,"lng":120.308964,"village":"菜公里","src":"市府","cid":"11185"},{"seq":16,"name":"文學路686號前","start":"21:41","end":"21:43","lat":22.689196,"lng":120.319642,"village":"福山里","src":"市府","cid":"2625"},{"seq":17,"name":"華夏路1720號(荷韻大樓)","start":"21:44","end":"21:46","lat":22.68813,"lng":120.319987,"village":"福山里","src":"市府","cid":"15773"},{"seq":18,"name":"民族一路1171巷口","start":"21:47","end":"21:49","lat":22.68679,"lng":120.3204,"village":"福山里","src":"市府","cid":"27669"},{"seq":19,"name":"民族一路1087號前","start":"21:50","end":"21:51","lat":22.684623,"lng":120.320072,"village":"福山里","src":"市府","cid":"20772"}]},{"id":"KH-左營區-KEP-5782-1","district":"左營區","area":"KEP-5782","trip":"1","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"文奇路與重上街口(公園旁)","start":"18:25","end":"18:29","lat":22.673902,"lng":120.309117,"village":"菜公里","src":"市府","cid":"14580"},{"seq":2,"name":"崇德路126號前","start":"18:30","end":"18:33","lat":22.674258,"lng":120.306564,"village":"菜公里","src":"市府","cid":"8625"},{"seq":3,"name":"文強路80號前","start":"18:33","end":"18:37","lat":22.673793,"lng":120.305813,"village":"菜公里","src":"市府","cid":"2082"},{"seq":4,"name":"文強路25號前","start":"18:38","end":"18:43","lat":22.672862,"lng":120.305319,"village":"菜公里","src":"市府","cid":"19096"},{"seq":5,"name":"文自路77號前","start":"18:43","end":"18:47","lat":22.671764,"lng":120.30606,"village":"菜公里","src":"市府","cid":"6168"},{"seq":6,"name":"文奇路與文自路口","start":"18:48","end":"18:55","lat":22.672744,"lng":120.307379,"village":"菜公里","src":"市府","cid":"18442"},{"seq":7,"name":"文奇路148號前","start":"18:56","end":"18:59","lat":22.672226,"lng":120.308396,"village":"菜公里","src":"市府","cid":"14548"},{"seq":8,"name":"文奇路172號前","start":"18:59","end":"19:02","lat":22.672694,"lng":120.308667,"village":"菜公里","src":"市府","cid":"5738"},{"seq":9,"name":"崇德路36號前","start":"19:02","end":"19:10","lat":22.673355,"lng":120.30881,"village":"菜公里","src":"市府","cid":"26760"},{"seq":10,"name":"文自路266號前","start":"19:11","end":"19:16","lat":22.674304,"lng":120.308181,"village":"菜公里","src":"市府","cid":"15231"},{"seq":11,"name":"重上街56號前","start":"19:17","end":"19:20","lat":22.674644,"lng":120.307476,"village":"菜公里","src":"市府","cid":"861"},{"seq":12,"name":"重化街106號前","start":"19:21","end":"19:24","lat":22.675288,"lng":120.307261,"village":"菜公里","src":"市府","cid":"5293"},{"seq":13,"name":"孟子路376號前","start":"19:25","end":"19:30","lat":22.675439,"lng":120.308651,"village":"菜公里","src":"市府","cid":"3817"},{"seq":14,"name":"孟子路462號前","start":"19:31","end":"19:38","lat":22.67604,"lng":120.307186,"village":"菜公里","src":"市府","cid":"16868"},{"seq":15,"name":"文強路214號前","start":"19:39","end":"19:42","lat":22.676583,"lng":120.307618,"village":"菜公里","src":"市府","cid":"2918"},{"seq":16,"name":"文強路240號前","start":"19:42","end":"19:45","lat":22.677396,"lng":120.307959,"village":"菜公里","src":"市府","cid":"10834"},{"seq":17,"name":"文強路269號前","start":"19:46","end":"19:50","lat":22.677297,"lng":120.30893,"village":"菜公里","src":"市府","cid":"12438"}]},{"id":"KH-左營區-KEP-6197-1","district":"左營區","area":"KEP-6197","trip":"1","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"博愛三路633號前(捐血中心)","start":"16:13","end":"16:15","lat":22.679639,"lng":120.308635,"village":"菜公里","src":"市府","cid":"22157"},{"seq":2,"name":"曾子路274巷口","start":"16:15","end":"16:16","lat":22.679302,"lng":120.307468,"village":"菜公里","src":"市府","cid":"2530"},{"seq":3,"name":"文水路34號","start":"16:17","end":"16:19","lat":22.681181,"lng":120.306385,"village":"菜公里","src":"市府","cid":"4103"},{"seq":4,"name":"文川路43號","start":"16:20","end":"16:23","lat":22.680235,"lng":120.307547,"village":"菜公里","src":"市府","cid":"23452"},{"seq":5,"name":"大中二路580號前","start":"16:24","end":"16:26","lat":22.682999,"lng":120.308313,"village":"菜公里","src":"市府","cid":"12245"},{"seq":6,"name":"重惠街98號","start":"16:29","end":"16:30","lat":22.683089,"lng":120.309396,"village":"菜公里","src":"市府","cid":"9603"},{"seq":7,"name":"大中二路77號前","start":"16:39","end":"16:40","lat":22.67903,"lng":120.317164,"village":"菜公里","src":"市府","cid":"4126"},{"seq":8,"name":"民族一路821號前","start":"16:41","end":"16:42","lat":22.676186,"lng":120.318362,"village":"菜公里","src":"市府","cid":"6833"},{"seq":9,"name":"民族一路749號(消防隊)","start":"16:43","end":"16:44","lat":22.675333,"lng":120.31822,"village":"菜公里","src":"市府","cid":"25434"},{"seq":10,"name":"民族一路735號","start":"16:45","end":"16:50","lat":22.673123,"lng":120.317797,"village":"菜公里","src":"市府","cid":"12017"},{"seq":11,"name":"民族一路697號","start":"16:51","end":"16:54","lat":22.671167,"lng":120.317402,"village":"菜公里","src":"市府","cid":"26293"},{"seq":12,"name":"民族一路928號前","start":"16:57","end":"16:58","lat":22.672364,"lng":120.31802,"village":"菜公里","src":"市府","cid":"1819"},{"seq":13,"name":"民族一路928之1號前","start":"16:59","end":"17:00","lat":22.672711,"lng":120.318125,"village":"菜公里","src":"市府","cid":"13957"},{"seq":14,"name":"民族一路930號前","start":"17:01","end":"17:02","lat":22.672913,"lng":120.318155,"village":"菜公里","src":"市府","cid":"16541"},{"seq":15,"name":"民族一路940號前","start":"17:02","end":"17:03","lat":22.674503,"lng":120.318412,"village":"菜公里","src":"市府","cid":"16357"},{"seq":16,"name":"民族一路960巷口","start":"17:03","end":"17:05","lat":22.677235,"lng":120.318961,"village":"菜公里","src":"市府","cid":"181"},{"seq":17,"name":"民族一路990號前","start":"17:05","end":"17:06","lat":22.678482,"lng":120.319219,"village":"菜公里","src":"市府","cid":"6400"}]},{"id":"KH-左營區-KEP-6197-2","district":"左營區","area":"KEP-6197","trip":"2","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"自由三路與文瑞路口(新民國小)","start":"18:45","end":"18:50","lat":22.675847,"lng":120.312607,"village":"菜公里","src":"市府","cid":"19233"},{"seq":2,"name":"孟子路161號","start":"19:00","end":"19:05","lat":22.67363,"lng":120.312647,"village":"菜公里","src":"市府","cid":"4612"},{"seq":3,"name":"孟子路109號","start":"19:05","end":"19:07","lat":22.673501,"lng":120.313055,"village":"菜公里","src":"市府","cid":"25000"},{"seq":4,"name":"重立路124號","start":"19:08","end":"19:10","lat":22.674099,"lng":120.313608,"village":"菜公里","src":"市府","cid":"4190"},{"seq":5,"name":"重立路144號","start":"19:10","end":"19:17","lat":22.67458,"lng":120.313935,"village":"菜公里","src":"市府","cid":"18897"},{"seq":6,"name":"文瑞路1號","start":"19:18","end":"19:20","lat":22.674489,"lng":120.315251,"village":"菜公里","src":"市府","cid":"11231"},{"seq":7,"name":"文育路153號","start":"19:20","end":"19:24","lat":22.675084,"lng":120.315624,"village":"菜公里","src":"市府","cid":"7217"},{"seq":8,"name":"重立路232巷15號前","start":"19:24","end":"19:28","lat":22.675847,"lng":120.315233,"village":"菜公里","src":"市府","cid":"15116"},{"seq":9,"name":"重立路232號","start":"19:28","end":"19:32","lat":22.676138,"lng":120.314814,"village":"菜公里","src":"市府","cid":"18926"},{"seq":10,"name":"重立路340號","start":"19:33","end":"19:37","lat":22.6773,"lng":120.314531,"village":"菜公里","src":"市府","cid":"11201"},{"seq":11,"name":"自由三路542號","start":"19:39","end":"19:41","lat":22.678688,"lng":120.313613,"village":"菜公里","src":"市府","cid":"22406"},{"seq":12,"name":"菜公一路149號","start":"19:42","end":"19:44","lat":22.678966,"lng":120.314096,"village":"菜公里","src":"市府","cid":"7810"},{"seq":13,"name":"菜公一路121號","start":"19:44","end":"19:46","lat":22.678603,"lng":120.314406,"village":"菜公里","src":"市府","cid":"3115"},{"seq":14,"name":"菜公一路113號","start":"19:46","end":"19:47","lat":22.678183,"lng":120.314772,"village":"菜公里","src":"市府","cid":"21127"},{"seq":15,"name":"菜公一路60號","start":"19:48","end":"19:50","lat":22.677483,"lng":120.315648,"village":"菜公里","src":"市府","cid":"3426"},{"seq":16,"name":"菜公一路52號","start":"19:50","end":"19:52","lat":22.67719,"lng":120.315897,"village":"菜公里","src":"市府","cid":"23025"},{"seq":17,"name":"菜公一路43號","start":"19:52","end":"19:56","lat":22.676861,"lng":120.315989,"village":"菜公里","src":"市府","cid":"4805"},{"seq":18,"name":"民族一路960巷7號前","start":"20:00","end":"20:01","lat":22.676113,"lng":120.31935,"village":"菜公里","src":"市府","cid":"8320"},{"seq":19,"name":"大中一路351巷30號前","start":"20:02","end":"20:05","lat":22.676661,"lng":120.322083,"village":"菜公里","src":"市府","cid":"7395"}]},{"id":"KH-左營區-KEP-6197-3","district":"左營區","area":"KEP-6197","trip":"3","plate":true,"garbage_days":[1,2,4,5,6],"recycle_days":[1,4],"stops":[{"seq":1,"name":"自由三路392號","start":"21:00","end":"21:01","lat":22.675161,"lng":120.312454,"village":"菜公里","src":"市府","cid":"23227"},{"seq":2,"name":"重立路424號","start":"21:03","end":"21:05","lat":22.677997,"lng":120.312839,"village":"菜公里","src":"市府","cid":"4422"},{"seq":3,"name":"文莊路69號","start":"21:05","end":"21:07","lat":22.677538,"lng":120.312429,"village":"菜公里","src":"市府","cid":"22122"},{"seq":4,"name":"文敬路28號前","start":"21:07","end":"21:10","lat":22.677536,"lng":120.311505,"village":"菜公里","src":"市府","cid":"10408"},{"seq":5,"name":"重立路504號前","start":"21:11","end":"21:15","lat":22.678817,"lng":120.311263,"village":"菜公里","src":"市府","cid":"24090"},{"seq":6,"name":"重立路596號前","start":"21:17","end":"21:20","lat":22.679668,"lng":120.309918,"village":"菜公里","src":"市府","cid":"27089"},{"seq":7,"name":"曾子路210巷7號前","start":"21:21","end":"21:26","lat":22.678738,"lng":120.309085,"village":"菜公里","src":"市府","cid":"8071"},{"seq":8,"name":"曾子路212號","start":"21:26","end":"21:28","lat":22.678401,"lng":120.308806,"village":"菜公里","src":"市府","cid":"21998"},{"seq":9,"name":"曾子路57號","start":"21:29","end":"21:32","lat":22.676768,"lng":120.311016,"village":"菜公里","src":"市府","cid":"16057"},{"seq":10,"name":"曾子路59巷2號","start":"21:33","end":"21:34","lat":22.676233,"lng":120.311016,"village":"菜公里","src":"市府","cid":"8267"},{"seq":11,"name":"子華路91號前","start":"21:34","end":"21:41","lat":22.675936,"lng":120.311049,"village":"菜公里","src":"市府","cid":"15906"},{"seq":12,"name":"子華路55號前","start":"21:43","end":"21:47","lat":22.67559,"lng":120.311843,"village":"菜公里","src":"市府","cid":"21667"},{"seq":13,"name":"曾子路3號","start":"21:47","end":"21:48","lat":22.676105,"lng":120.312315,"village":"菜公里","src":"市府","cid":"16029"},{"seq":14,"name":"自由三路395號前","start":"21:48","end":"21:50","lat":22.675441,"lng":120.312497,"village":"菜公里","src":"市府","cid":"13941"},{"seq":15,"name":"自由三路357號","start":"21:50","end":"21:52","lat":22.674719,"lng":120.312261,"village":"菜公里","src":"市府","cid":"27516"},{"seq":16,"name":"孟子路258號","start":"21:52","end":"21:55","lat":22.674372,"lng":120.310751,"village":"菜公里","src":"市府","cid":"11067"},{"seq":17,"name":"孟子路288號前","start":"21:56","end":"21:57","lat":22.674684,"lng":120.309989,"village":"菜公里","src":"市府","cid":"2012"},{"seq":18,"name":"孟子路316號","start":"21:57","end":"22:00","lat":22.674857,"lng":120.309646,"village":"菜公里","src":"市府","cid":"1391"}]}],"converted_at":"2026-12-03 00:46","garbage_days":[1,2,4,5,6],"garbage_days_note":"每趟另有自己的收運日（市府清單一週班表）","fetched":{"左營區":"2026-12-03"}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+(function(root) {
+    const toMin = s => {
+        const [h, m] = s.split(":").map(Number);
+        return h * 60 + m;
+    };
+    const fmt = m => {
+        m = (Math.round(m) % 1440 + 1440) % 1440;
+        return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+    };
+    function stopTimes(route) {
+        let prev = -1, add = 0;
+        return route.stops.map((s => {
+            let t = toMin(s.start) + add;
+            if (t < prev - 60) {
+                add += 1440;
+                t += 1440;
+            }
+            prev = t;
+            return t;
+        }));
+    }
+    function defaults(spanMin) {
+        return {
+            span: spanMin,
+            a: spanMin / 6,
+            b: spanMin / 2,
+            c: spanMin * 5 / 6
+        };
+    }
+    const band = span => span / 18;
+    const minGap = span => span / 9;
+    function clampPoints(p, which, v) {
+        const g = minGap(p.span), q = Object.assign({}, p);
+        if (which === "a") q.a = Math.max(g / 2, Math.min(v, p.b - g));
+        if (which === "b") q.b = Math.max(p.a + g, Math.min(v, p.c - g));
+        if (which === "c") q.c = Math.max(p.b + g, Math.min(v, p.span - g / 2));
+        return q;
+    }
+    function colorAt(r, p, palette) {
+        if (r > p.span) return null;
+        const w = band(p.span);
+        const stops = [ [ 0, palette.darkred ], [ p.a - w, palette.darkred ], [ p.a - w, palette.red ], [ p.a + w, palette.red ], [ p.b - w, palette.orange ], [ p.b + w, palette.orange ], [ p.c - w, palette.green ], [ p.c + w, palette.green ], [ p.span, palette.darkgreen ] ];
+        if (r <= stops[0][0]) return palette.darkred;
+        for (let i = 1; i < stops.length; i++) {
+            if (r <= stops[i][0]) {
+                const [x0, c0] = stops[i - 1], [x1, c1] = stops[i];
+                if (x1 === x0 || c0 === c1) return c1;
+                return mix(c0, c1, (r - x0) / (x1 - x0));
+            }
+        }
+        return palette.darkgreen;
+    }
+    function mix(c0, c1, t) {
+        const a = parseInt(c0.slice(1), 16), b = parseInt(c1.slice(1), 16);
+        const ch = s => Math.round((a >> s & 255) * (1 - t) + (b >> s & 255) * t);
+        return "#" + [ 16, 8, 0 ].map((s => ch(s).toString(16).padStart(2, "0"))).join("");
+    }
+    function routeState(route, now, weekday, garbageDays) {
+        const ts = stopTimes(route), n = ts.length;
+        const runsToday = (route.garbage_days || garbageDays).includes(weekday) || route.recycle_days.includes(weekday);
+        const off = i => {
+            const g = route.stops[i].garbage_days;
+            return !!g && !g.includes(weekday) && !route.recycle_days.includes(weekday);
+        };
+        const st = ts.map(((t, i) => ({
+            i: i,
+            t: t,
+            r: t - now,
+            past: now > t || off(i),
+            off: off(i)
+        })));
+        const on = st.filter((s => !s.off)), first = on.length ? on[0].i : 0, last = on.length ? on[on.length - 1].i : n - 1;
+        let black = null, hint = "", done = false;
+        if (!runsToday) done = true; else if (now < ts[first]) {
+            if (ts[first] - now <= 10) black = first;
+            hint = "車還沒到第一站，預計 " + fmt(ts[first]) + " 到";
+        } else {
+            const next = st.findIndex((s => !s.past));
+            if (next >= 0) black = next; else if (now <= ts[last] + 10) {
+                black = last;
+                st[last].past = false;
+                hint = "這是末站，可能提早結束";
+            } else done = true;
+        }
+        let lastPast = -1;
+        st.forEach((s => {
+            if (s.past) lastPast = s.i;
+        }));
+        return {
+            runsToday: runsToday,
+            done: done,
+            black: black,
+            hint: hint,
+            stops: st,
+            lastPast: lastPast,
+            recycleToday: route.recycle_days.includes(weekday)
+        };
+    }
+    function nextRun(route, weekday, garbageDays) {
+        const t0 = route.stops[0].start;
+        for (let d = 1; d <= 7; d++) {
+            const w = (weekday - 1 + d) % 7 + 1;
+            if ((route.garbage_days || garbageDays).includes(w) || route.recycle_days.includes(w)) return {
+                daysAhead: d,
+                weekday: w,
+                time: t0
+            };
+        }
+        return null;
+    }
+    function dist(lat1, lng1, lat2, lng2) {
+        const R = 6371008.8, r = Math.PI / 180, dl = (lat2 - lat1) * r, dn = (lng2 - lng1) * r;
+        const h = Math.sin(dl / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dn / 2) ** 2;
+        return 2 * R * Math.asin(Math.sqrt(h));
+    }
+    const MAXWAY = 9;
+    function navUrls(route, state, opts) {
+        opts = opts || {};
+        const ok = route.stops.map(((s, i) => ({
+            s: s,
+            i: i
+        }))).filter((x => !state.stops[x.i].past && x.s.lat != null));
+        if (!ok.length) return null;
+        const ll = s => +s.lat.toFixed(6) + "," + +s.lng.toFixed(6);
+        const o = opts.origin && (opts.origin.kind === "gps" || opts.origin.kind === "addr") ? opts.origin : null;
+        const truck = ok.find((x => x.i === state.black)) || ok[0];
+        const c = o ? opts.center || o : null;
+        const nearest = c ? ok.reduce(((b, x) => dist(c.lat, c.lng, x.s.lat, x.s.lng) < dist(c.lat, c.lng, b.s.lat, b.s.lng) ? x : b)) : null;
+        const firstKind = opts.first === "near" && nearest ? "near" : "black";
+        const start = firstKind === "near" ? nearest : truck;
+        const originKind = o ? o.kind : "truck";
+        const op = o && o.kind === "addr" ? "&origin=" + +o.lat.toFixed(6) + "," + +o.lng.toFixed(6) : !o ? "&origin=" + ll(truck.s) : "";
+        const last = ok[ok.length - 1];
+        let seq = ok.filter((x => x.i >= start.i));
+        if (!o && seq.length > 1 && seq[0].i === truck.i) seq = seq.slice(1);
+        const way = seq.filter((x => x.i !== last.i)).slice(0, MAXWAY);
+        const base = "https://www.google.com/maps/dir/?api=1";
+        const waitTo = nearest || truck;
+        return {
+            originKind: originKind,
+            firstKind: firstKind,
+            canNear: !!nearest,
+            truck: truck,
+            wait: {
+                url: base + (o && o.kind === "addr" ? op : "") + "&destination=" + ll(waitTo.s),
+                stops: [ waitTo ]
+            },
+            chase: {
+                url: base + op + "&destination=" + ll(last.s) + (way.length ? "&waypoints=" + way.map((x => ll(x.s))).join("|") : ""),
+                stops: way.concat([ last ])
+            }
+        };
+    }
+    function earliestNext(routes, weekday, garbageDays) {
+        let best = null;
+        for (const r of routes) {
+            const n = nextRun(r, weekday, garbageDays);
+            if (n && (!best || n.daysAhead < best.daysAhead || n.daysAhead === best.daysAhead && toMin(n.time) < toMin(best.time))) best = n;
+        }
+        return best;
+    }
+    const api = {
+        toMin: toMin,
+        fmt: fmt,
+        stopTimes: stopTimes,
+        defaults: defaults,
+        band: band,
+        minGap: minGap,
+        clampPoints: clampPoints,
+        colorAt: colorAt,
+        mix: mix,
+        routeState: routeState,
+        nextRun: nextRun,
+        dist: dist,
+        navUrls: navUrls,
+        earliestNext: earliestNext
+    };
+    if (typeof module !== "undefined") module.exports = api; else root.TL = api;
+})(this);
+</script>
+<script>
+(function() {
+    let DATA;
+    try {
+        DATA = JSON.parse(document.getElementById("data").textContent);
+        if (!Array.isArray(DATA.routes) || !DATA.routes.length) throw 0;
+    } catch (e) {
+        DATA = {
+            routes: [],
+            garbage_days: []
+        };
+        setTimeout((() => msg("清運資料暫時無法取得，請稍後再試。地圖和搜尋還能用。")), 0);
+    }
+    const PALETTES = {
+        a: {
+            name: "A 清楚交通色",
+            black: "#111111",
+            darkred: "#8b0000",
+            red: "#e0251b",
+            orange: "#f28c18",
+            green: "#3a9d3a",
+            darkgreen: "#14532d",
+            glow: "#ffd400",
+            gray: "#9aa19c"
+        },
+        b: {
+            name: "B 柔和暖色",
+            black: "#1a1414",
+            darkred: "#7d1d2c",
+            red: "#d6453d",
+            orange: "#e9a23b",
+            green: "#78a85a",
+            darkgreen: "#2f5d3a",
+            glow: "#7fd3ff",
+            gray: "#b3aba2"
+        },
+        c: {
+            name: "C 高對比",
+            black: "#000000",
+            darkred: "#5c0010",
+            red: "#ff1f1f",
+            orange: "#ff9900",
+            green: "#00a650",
+            darkgreen: "#004d26",
+            glow: "#00e5ff",
+            gray: "#8c8c8c"
+        }
+    };
+    const SPANS = {
+        chase: 60
+    };
+    const WDN = [ "", "一", "二", "三", "四", "五", "六", "日" ];
+    const DATA_UPDATED = DATA.fetched ? Object.entries(DATA.fetched).map((([d, t]) => d + " " + t)).join("、") : (DATA.converted_at || "").slice(0, 10);
+    const $ = id => document.getElementById(id);
+    const store = {
+        get(k) {
+            try {
+                return JSON.parse(localStorage.getItem(k));
+            } catch (e) {
+                return null;
+            }
+        },
+        set(k, v) {
+            try {
+                localStorage.setItem(k, JSON.stringify(v));
+            } catch (e) {}
+        }
+    };
+    const hashPal = (location.hash || "").replace("#", "");
+    const sampleMode = hashPal === "demo" || /claude/.test(location.hostname) || location.protocol === "file:" || function() {
+        try {
+            return window.top !== window;
+        } catch (e) {
+            return true;
+        }
+    }();
+    let pal = "a";
+    const st = {
+        mode: store.get("pick:mode") === "chase" ? "chase" : "find",
+        tm: sampleMode ? "set" : store.get("pick:tm") === "set" ? "set" : "now",
+        wd: 2,
+        hm: "17:00",
+        pts: TL.defaults(180),
+        freeMax: 180,
+        radiusKm: 2,
+        center: {
+            lat: 22.6835,
+            lng: 120.3075
+        },
+        centerLabel: "左營區（示範中心）",
+        legendOpen: false,
+        originKind: null,
+        navFirst: store.get("nav:first") === "near" ? "near" : "black"
+    };
+    const map = L.map("map", {
+        zoomControl: false,
+        attributionControl: true
+    }).setView([ st.center.lat, st.center.lng ], 14);
+    map.attributionControl.setPrefix(false);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>｜清運：高雄市環保局'
+    }).addTo(map);
+    const routeLayer = L.layerGroup().addTo(map), lmLayer = L.layerGroup().addTo(map);
+    let circle = L.circle([ st.center.lat, st.center.lng ], {
+        radius: 2e3,
+        color: "#1f6f5c",
+        weight: 1.5,
+        fill: true,
+        fillOpacity: .04,
+        dashArray: "4 4",
+        interactive: false
+    }).addTo(map);
+    let centerMk = L.circleMarker([ st.center.lat, st.center.lng ], {
+        radius: 6,
+        color: "#fff",
+        weight: 2,
+        fillColor: "#1f6f5c",
+        fillOpacity: 1,
+        interactive: false
+    }).addTo(map);
+    function nowParts() {
+        if (st.tm === "set") return {
+            wd: st.wd,
+            min: TL.toMin(st.hm)
+        };
+        const d = new Date;
+        return {
+            wd: (d.getDay() + 6) % 7 + 1,
+            min: d.getHours() * 60 + d.getMinutes()
+        };
+    }
+    function msg(t) {
+        const m = $("msg");
+        m.textContent = t || "";
+        m.hidden = !t;
+    }
+    function flash(t, ms) {
+        msg(t);
+        setTimeout((() => {
+            if ($("msg").textContent === t) msg("");
+        }), ms);
+    }
+    function P() {
+        return PALETTES[pal];
+    }
+    function span() {
+        return st.mode === "find" ? st.freeMax : SPANS.chase;
+    }
+    let lastDrawn = [];
+    function draw() {
+        document.body.className = "pal-" + pal;
+        routeLayer.clearLayers();
+        lastDrawn = [];
+        const {wd: wd, min: min} = nowParts(), p = st.pts, pa = P(), R = st.radiusKm * 1e3;
+        const items = [];
+        let doneIn = 0, noRun = 0, noRec = 0;
+        for (const rt of DATA.routes) {
+            const pts = rt.stops.map(((s, i) => ({
+                s: s,
+                i: i
+            }))).filter((x => x.s.lat != null));
+            const inside = pts.map((x => TL.dist(st.center.lat, st.center.lng, x.s.lat, x.s.lng) <= R));
+            if (!inside.some(Boolean)) continue;
+            const state = TL.routeState(rt, min, wd, DATA.garbage_days);
+            if (!state.runsToday) {
+                noRun++;
+                continue;
+            }
+            if (state.done) {
+                doneIn++;
+                continue;
+            }
+            if (st.recOnly && !state.recycleToday) {
+                noRec++;
+                continue;
+            }
+            const colorOf = i => i === state.black ? pa.black : TL.colorAt(state.stops[i].r, p, pa);
+            const urgency = Math.min(...state.stops.filter((s => !s.past)).map((s => s.r)), 1e9);
+            items.push({
+                rt: rt,
+                pts: pts,
+                inside: inside,
+                state: state,
+                colorOf: colorOf,
+                urgency: urgency
+            });
+        }
+        items.sort(((a, b) => b.urgency - a.urgency));
+        for (const it of items) {
+            const {rt: rt, pts: pts, inside: inside, state: state, colorOf: colorOf} = it, segs = [];
+            for (let k = 1; k < pts.length; k++) {
+                const A = pts[k - 1], B = pts[k], sb = state.stops[B.i];
+                const thru = x => x.off && x.r >= 0;
+                if (sb.past && !thru(sb)) continue;
+                if (state.stops[A.i].past && !thru(state.stops[A.i]) && B.i !== state.black) continue;
+                const c = colorOf(B.i), far = c === null, inC = inside[k - 1] || inside[k];
+                const road = ROADS[rt.id], ll = road && road[k - 1] || [ [ A.s.lat, A.s.lng ], [ B.s.lat, B.s.lng ] ];
+                if (state.recycleToday && !far) L.polyline(ll, {
+                    color: pa.glow,
+                    weight: 13,
+                    opacity: inC ? .45 : .18,
+                    interactive: false
+                }).addTo(routeLayer);
+                const line = L.polyline(ll, {
+                    color: far ? pa.gray : c,
+                    weight: far ? 2 : 5,
+                    opacity: inC ? far ? .8 : .95 : .35,
+                    dashArray: far ? "5 6" : null
+                });
+                line.on("click", (e => onLineClick(e, it)));
+                line.addTo(routeLayer);
+                segs.push(ll);
+            }
+            pts.forEach(((x, k) => {
+                const s = state.stops[x.i];
+                if (s.past) return;
+                const isB = x.i === state.black, c = colorOf(x.i), far = c === null;
+                const mk = L.circleMarker([ x.s.lat, x.s.lng ], {
+                    radius: isB ? 9 : far ? 3 : 5,
+                    color: isB ? "#fff" : far ? pa.gray : "#fff",
+                    weight: isB ? 3 : 1.5,
+                    fillColor: isB ? pa.black : far ? pa.gray : c,
+                    fillOpacity: inside[k] ? 1 : .4
+                });
+                mk.on("click", (e => {
+                    L.DomEvent.stopPropagation(e);
+                    openRoute(it, e.latlng);
+                }));
+                mk.addTo(routeLayer);
+            }));
+            lastDrawn.push({
+                it: it,
+                segs: segs
+            });
+            loadRoad(rt, pts);
+        }
+        doneWarn(items.length, doneIn, wd, min, R);
+        const parts = [];
+        parts.push(`圈內 <b>${items.length}</b> 條還沒收完`);
+        if (doneIn) parts.push(`${doneIn} 條已收完`);
+        if (noRun) parts.push(`${noRun} 條今天沒有收`);
+        if (st.recOnly) parts.unshift("♻ 只看回收"), noRec && parts.push(`${noRec} 條今天沒收回收`);
+        $("status").innerHTML = parts.join("・");
+        drawDecks();
+        drawSlider();
+        drawLegend();
+    }
+    const warned = new Set;
+    function doneWarn(left, doneIn, wd, min, R) {
+        if (st.tm !== "now" || left > 0 || doneIn === 0) return;
+        if (!st.originKind && !st.locDone) return;
+        const d = new Date, key = d.toDateString() + "|" + st.center.lat.toFixed(3) + "," + st.center.lng.toFixed(3) + "|" + st.radiusKm;
+        if (warned.has(key) || $("doneWarn")) return;
+        const rts = DATA.routes.filter((rt => rt.stops.some((s => s.lat != null && TL.dist(st.center.lat, st.center.lng, s.lat, s.lng) <= R))));
+        const nx = TL.earliestNext(rts, wd, DATA.garbage_days);
+        const when = nx ? (nx.daysAhead === 1 ? "明天" : "星期" + WDN[nx.weekday]) + " " + nx.time : "時刻表上找不到";
+        const box = document.createElement("div");
+        box.className = "warn";
+        box.id = "doneWarn";
+        box.setAttribute("role", "alertdialog");
+        box.innerHTML = `<div><b>今天這附近的垃圾車已經收完了</b>圈內 ${doneIn} 條路線今天都收完了，現在出門等不到車。<br>下一班最早是 <b style="display:inline;font-size:inherit">${esc(when)}</b>（依公告時刻表推算）。<button type="button">確認</button></div>`;
+        box.querySelector("button").onclick = () => {
+            warned.add(key);
+            box.remove();
+        };
+        document.body.appendChild(box);
+        box.querySelector("button").focus();
+    }
+    function onLineClick(e, it) {
+        L.DomEvent.stopPropagation(e);
+        const pt = map.latLngToContainerPoint(e.latlng), hits = [];
+        for (const d of lastDrawn) {
+            if (d.segs.some((s => L.LineUtil.pointToSegmentDistance(pt, map.latLngToContainerPoint(s[0]), map.latLngToContainerPoint(s[1])) < 14))) hits.push(d.it);
+        }
+        if (hits.length <= 1) return openRoute(it, e.latlng);
+        const box = document.createElement("div");
+        box.className = "pop";
+        box.innerHTML = `<h3>這裡有 ${hits.length} 條路線經過</h3>`;
+        hits.sort(((a, b) => a.urgency - b.urgency)).forEach((h => {
+            const b = document.createElement("button");
+            b.className = "btn";
+            b.style.display = "block";
+            b.style.padding = "6px 0";
+            b.textContent = routeName(h.rt) + (h.state.black != null ? "（車可能在這附近）" : `（還有 ${Math.round(h.urgency)} 分）`);
+            b.onclick = () => openRoute(h, e.latlng);
+            box.appendChild(b);
+        }));
+        showCard(box);
+    }
+    function showCard(box) {
+        $("cardBody").replaceChildren(box);
+        $("card").hidden = false;
+        $("status").hidden = true;
+        $("card").scrollTop = 0;
+    }
+    function hideCard() {
+        if ($("card").hidden) return;
+        $("card").hidden = true;
+        $("status").hidden = false;
+    }
+    $("cardX").onclick = hideCard;
+    map.on("click", (() => {
+        hideCard();
+    }));
+    const routeName = rt => rt.plate ? `${rt.district} ${rt.area} 車・第 ${rt.trip} 趟` : `${rt.district} 責任區${rt.area}・第 ${rt.trip} 車`;
+    function openRoute(it, latlng) {
+        const {rt: rt, state: state, colorOf: colorOf} = it, pa = P(), R = st.radiusKm * 1e3, {wd: wd} = nowParts();
+        const box = document.createElement("div");
+        box.className = "pop";
+        const kinds = state.recycleToday ? "今天：一般垃圾＋資源回收" : "今天：一般垃圾";
+        const rec = rt.recycle_days.length ? `回收日：週${rt.recycle_days.map((d => WDN[d])).join("、")}` : "";
+        let html = `<h3>${routeName(rt)}</h3><div class="tags"><span class="tag">${kinds}</span>${rec ? `<span class="tag">${rec}</span>` : ""}</div>`;
+        if (state.hint) html += `<div class="hint">${state.hint}</div>`;
+        const nPast = state.stops.filter((x => x.past && !x.off)).length;
+        if (nPast) html += `<button type="button" class="pastbtn" data-past>已過 ${nPast} 站 ▾</button>`;
+        html += `<div class="tt">`;
+        rt.stops.forEach(((s, i) => {
+            const x = state.stops[i], c = colorOf(i), inC = s.lat != null && TL.dist(st.center.lat, st.center.lng, s.lat, s.lng) <= R;
+            const left = x.off ? "今天不收" : x.past ? "已過" : i === state.black ? "車可能在這" : `還有 ${Math.round(x.r)} 分`;
+            html += `<div class="${x.past && !x.off ? "past" : ""}" ${x.past && !x.off ? "hidden" : ""}><span class="t">${s.start}</span><span><span class="dot" style="background:${x.past ? "transparent" : c || pa.gray}"></span>${esc(s.name)}${inC ? ' <span class="in">圈內</span>' : ""}${s.lat == null ? ' <span class="in">（沒有座標）</span>' : s.approx ? ' <span class="in">（位置推估）</span>' : ""}</span><span class="lab">${left}</span></div>`;
+        }));
+        html += `</div>`;
+        const nav = TL.navUrls(rt, state, {
+            center: st.center,
+            origin: st.originKind ? {
+                kind: st.originKind,
+                lat: st.center.lat,
+                lng: st.center.lng
+            } : null,
+            first: st.navFirst
+        });
+        if (nav) {
+            const fromTxt = nav.originKind === "gps" ? "從你手機現在的位置出發" : nav.originKind === "addr" ? `從「${esc(st.centerLabel)}」出發（你搜尋的地址）` : `你沒開定位也沒輸入地址，從垃圾車現在那站「${esc(nav.truck.s.name)}」出發`;
+            html += `<div class="nav">\n      <div class="navfirst"><span class="lab">沿路追車第一站</span><button type="button" data-first="black" aria-pressed="${nav.firstKind === "black"}">垃圾車現在那站</button><button type="button" data-first="near" aria-pressed="${nav.firstKind === "near"}" ${nav.canNear ? "" : "disabled"}>離我最近</button></div>\n      ${nav.canNear ? "" : "<small>要先定位或輸入地址，才能選「離我最近」。</small>"}\n      <a href="${nav.wait.url}" target="_blank" rel="noopener">去等車：${esc(nav.wait.stops[0].s.name)}（${nav.wait.stops[0].s.start}）</a>\n      <a class="alt" href="${nav.chase.url}" target="_blank" rel="noopener">沿路追車：經過 ${nav.chase.stops.length - 1} 站到終點</a>\n      <details class="chasebox"><summary>追車經過哪些站、從哪裡出發 ▾</summary><small>${nav.chase.stops.map((x => x.s.start + " " + esc(x.s.name))).join(" → ")}</small><br><small>導航開在 Google 地圖，${fromTxt}；地圖軟體裡看不到清運時間。</small></details></div>`;
+        }
+        box.innerHTML = html;
+        box.querySelectorAll("[data-first]").forEach((b => b.onclick = () => {
+            if (b.disabled) return;
+            st.navFirst = b.dataset.first;
+            store.set("nav:first", st.navFirst);
+            openRoute(it, latlng);
+        }));
+        const pb = box.querySelector("[data-past]");
+        if (pb) pb.onclick = () => {
+            const open = pb.textContent.includes("▾");
+            box.querySelectorAll(".tt .past").forEach((d => d.hidden = !open));
+            pb.textContent = `已過 ${nPast} 站 ${open ? "▴" : "▾"}`;
+        };
+        showCard(box);
+    }
+    const esc = s => String(s).replace(/[&<>"]/g, (c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;"
+    }[c])));
+    function drawSlider() {
+        const S = span(), p = st.pts, pa = P(), bar = $("bar"), tr = $("track");
+        const stops = [];
+        for (let i = 0; i <= 40; i++) {
+            const r = S * i / 40;
+            stops.push(`${TL.colorAt(r, p, pa)} ${i * 2.5}%`);
+        }
+        bar.style.background = `linear-gradient(90deg, ${stops.join(",")})`;
+        tr.querySelectorAll(".thumb").forEach((t => t.remove()));
+        [ [ "a", "趕" ], [ "b", "中" ], [ "c", "慢" ] ].forEach((([k, lab]) => {
+            const t = document.createElement("div");
+            t.className = "thumb";
+            t.tabIndex = 0;
+            t.textContent = lab;
+            t.setAttribute("role", "slider");
+            t.setAttribute("aria-label", lab + "（分鐘）");
+            t.setAttribute("aria-valuenow", Math.round(p[k]));
+            t.style.left = p[k] / S * 100 + "%";
+            t.dataset.k = k;
+            tr.appendChild(t);
+        }));
+        const lab = v => v >= 60 ? v % 60 ? (v / 60).toFixed(1) + " 小時" : v / 60 + " 小時" : Math.round(v) + " 分";
+        $("ticks").innerHTML = `<span>0</span><span>趕 ${lab(p.a)}</span><span>中 ${lab(p.b)}</span><span>慢 ${lab(p.c)}</span><span>${lab(S)}</span>`;
+        $("spanLab").textContent = st.mode === "find" ? "還有多久到（拖三個點調顏色；最右邊的上限用 −／＋ 調）" : "還有多久到（拖三個點調顏色）";
+    }
+    (function() {
+        const tr = $("track");
+        let drag = null;
+        tr.addEventListener("pointerdown", (e => {
+            const t = e.target.closest(".thumb");
+            if (!t) return;
+            drag = t.dataset.k;
+            t.setPointerCapture(e.pointerId);
+        }));
+        tr.addEventListener("pointermove", (e => {
+            if (!drag) return;
+            const r = tr.getBoundingClientRect();
+            const v = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * span();
+            st.pts = TL.clampPoints(st.pts, drag, v);
+            schedule();
+        }));
+        const end = () => {
+            drag = null;
+        };
+        tr.addEventListener("pointerup", end);
+        tr.addEventListener("pointercancel", end);
+        tr.addEventListener("keydown", (e => {
+            const t = e.target.closest(".thumb");
+            if (!t) return;
+            const d = {
+                ArrowLeft: -1,
+                ArrowRight: 1
+            }[e.key];
+            if (!d) return;
+            e.preventDefault();
+            st.pts = TL.clampPoints(st.pts, t.dataset.k, st.pts[t.dataset.k] + d * span() / 60);
+            draw();
+            tr.querySelector(`[data-k="${t.dataset.k}"]`).focus();
+        }));
+    })();
+    let raf = 0;
+    function schedule() {
+        if (raf) return;
+        raf = requestAnimationFrame((() => {
+            raf = 0;
+            draw();
+        }));
+    }
+    function freeButtons() {
+        let box = $("freeBox");
+        if (st.mode !== "find") {
+            if (box) box.remove();
+            return;
+        }
+        if (!box) {
+            box = document.createElement("div");
+            box.id = "freeBox";
+            box.className = "radius";
+            box.innerHTML = `<span class="lab">調顏色範圍</span><button class="btn-solid" type="button" id="fMinus">−</button><output id="fOut"></output><button class="btn-solid" type="button" id="fPlus">＋</button>`;
+            $("track").parentElement.after(box);
+            const step = d => {
+                const steps = [ 30, 60, 90, 120, 180, 240, 360, 480, 600, 720 ];
+                let i = steps.indexOf(st.freeMax);
+                if (i < 0) i = 4;
+                i = Math.max(0, Math.min(steps.length - 1, i + d));
+                setFree(steps[i]);
+            };
+            $("fMinus").onclick = () => step(-1);
+            $("fPlus").onclick = () => step(1);
+        }
+        $("fOut").textContent = st.freeMax >= 60 ? st.freeMax / 60 + " 小時" : st.freeMax + " 分";
+    }
+    function setFree(v) {
+        const k = v / st.freeMax;
+        st.freeMax = v;
+        st.pts = {
+            span: v,
+            a: st.pts.a * k,
+            b: st.pts.b * k,
+            c: st.pts.c * k
+        };
+        freeButtons();
+        draw();
+    }
+    function drawLegend() {
+        const pa = P(), sw = c => `<span class="sw" style="background:${c}"></span>`;
+        $("legend").innerHTML = `${sw(pa.black)}${sw(pa.darkred)}${sw(pa.red)}${sw(pa.orange)}${sw(pa.green)}${sw(pa.darkgreen)} <span>顏色說明 ${st.legendOpen ? "▴" : "▾"}</span>`;
+        $("legend").setAttribute("aria-expanded", st.legendOpen);
+        $("legendFull").hidden = !st.legendOpen;
+        $("legendFull").innerHTML = `\n    <div>${sw(pa.black)} 黑點：依時刻表推算，車最可能在這站（每條路線最多一個）</div>\n    <div>${sw(pa.darkred)} 深紅：比「趕」還急，馬上要到</div>\n    <div>${sw(pa.red)} 紅＝趕　${sw(pa.orange)} 橘＝中　${sw(pa.green)} 綠＝慢</div>\n    <div>${sw(pa.darkgreen)} 深綠：接近時間上限，還很久</div>\n    <div><span class="sw" style="background:repeating-linear-gradient(90deg,${pa.gray} 0 4px,transparent 4px 7px)"></span> 淡灰虛線：還沒到，但超過時間上限；點開一樣看得到時間</div>\n    <div><span class="sw" style="background:${pa.glow}"></span> 發光：今天這條路線有收資源回收</div>\n    <div>已經過了的站不顯示。</div>`;
+        $("foot").innerHTML = `依預定時刻推算，非即時位置。依公告時刻表，假日或停收以環保局公告為準。資料更新日期：${DATA_UPDATED}。<br>\n    清運資料：高雄市政府環境保護局 清潔車便民查詢系統（各站時刻、座標、一週班表）；地圖、地標：© OpenStreetMap 貢獻者；站和站之間的道路由 OSRM 路線規劃推算，不是官方路線。你的位置只在這個網頁裡用，不送出、不存（看地圖時，地圖服務會知道你在看哪一塊；輸入的地址會送去開放地圖搜尋；用地址當導航起點時，按下導航會把地址的位置交給 Google 地圖）。<br>\n    目前有的區：${(DATA.districts || [ "左營區" ]).join("、")}；每站收運日照市府查詢系統的一週班表。<br><button class="btn" type="button" id="wipe">清除這支手機存的資料</button>`;
+        $("wipe").onclick = () => {
+            try {
+                localStorage.clear();
+                sessionStorage.clear();
+            } catch (e) {}
+            flash("已清除。這個網頁存在手機裡的只有：上次選的找車／追車和現在／自由設定、沿路追車第一站的選擇、地標和道路的暫存（都不含你的位置和時間）。", 6e3);
+        };
+    }
+    $("legend").onclick = () => {
+        st.legendOpen = !st.legendOpen;
+        drawLegend();
+    };
+    $("aboutBtn").onclick = () => {
+        const f = $("foot");
+        f.hidden = !f.hidden;
+        $("aboutBtn").setAttribute("aria-expanded", !f.hidden);
+        $("aboutBtn").textContent = "資料來源與隱私說明 " + (f.hidden ? "▾" : "▴");
+    };
+    const ROADS = {}, roadQueue = [], roadAsked = new Set;
+    let roadBusy = false;
+    function loadRoad(rt, pts) {
+        if (ROADS[rt.id] || roadAsked.has(rt.id) || pts.length < 2) return;
+        roadAsked.add(rt.id);
+        const key = "road:v1:" + rt.id + ":" + pts.length, c = store.get(key);
+        if (c) {
+            ROADS[rt.id] = c;
+            return schedule();
+        }
+        roadQueue.push({
+            rt: rt,
+            pts: pts,
+            key: key
+        });
+        pumpRoads();
+    }
+    async function pumpRoads() {
+        if (roadBusy || !roadQueue.length) return;
+        roadBusy = true;
+        const {rt: rt, pts: pts, key: key} = roadQueue.shift();
+        try {
+            const coords = pts.map((x => x.s.lng.toFixed(6) + "," + x.s.lat.toFixed(6))).join(";");
+            const r = await fetch("https://router.project-osrm.org/route/v1/driving/" + coords + "?overview=false&steps=true&geometries=geojson&continue_straight=false");
+            const j = await r.json();
+            if (j.code === "Ok") {
+                const legs = j.routes[0].legs.map(((leg, i) => {
+                    const line = [];
+                    leg.steps.forEach((st => st.geometry.coordinates.forEach((([x, y]) => line.push([ y, x ])))));
+                    const A = pts[i].s, B = pts[i + 1].s, straight = TL.dist(A.lat, A.lng, B.lat, B.lng);
+                    if (!line.length || leg.distance > straight * 4 + 400) return [ [ A.lat, A.lng ], [ B.lat, B.lng ] ];
+                    line.unshift([ A.lat, A.lng ]);
+                    line.push([ B.lat, B.lng ]);
+                    return line;
+                }));
+                ROADS[rt.id] = legs;
+                store.set(key, legs);
+                schedule();
+            }
+        } catch (e) {}
+        setTimeout((() => {
+            roadBusy = false;
+            pumpRoads();
+        }), 1100);
+    }
+    function drawer(open) {
+        $("drawer").hidden = $("drawerBg").hidden = !open;
+        $("topToggle").setAttribute("aria-expanded", open);
+        if (open) $("drawerX").focus();
+    }
+    $("topToggle").onclick = () => drawer($("drawer").hidden);
+    $("recBtn").onclick = () => {
+        st.recOnly = !st.recOnly;
+        $("recBtn").setAttribute("aria-pressed", st.recOnly);
+        draw();
+    };
+    $("drawerX").onclick = $("drawerBg").onclick = () => drawer(false);
+    document.addEventListener("keydown", (e => {
+        if (e.key === "Escape" && !$("drawer").hidden) drawer(false);
+    }));
+    const NAME = {
+        find: "找車",
+        chase: "追車",
+        now: "現在",
+        set: "自由設定"
+    };
+    function setMode(m) {
+        st.mode = m;
+        store.set("pick:mode", m);
+        st.pts = TL.defaults(span());
+        freeButtons();
+        if (m === "chase") st.tm = "now";
+        syncTime();
+        draw();
+    }
+    function setTm(t) {
+        if (st.mode === "chase" && t === "set") {
+            flash("追車追的是現在路上的車，只能用現在時間。", 3e3);
+            return;
+        }
+        if (t === "set" && st.tm !== "set" && !sampleMode) {
+            const {wd: wd, min: min} = nowParts();
+            st.wd = wd;
+            st.hm = TL.fmt(Math.floor(min / 10) * 10);
+        }
+        st.tm = t;
+        store.set("pick:tm", t);
+        syncTime();
+        draw();
+    }
+    function drawDecks() {
+        const {wd: wd, min: min} = nowParts(), other = {
+            find: "chase",
+            chase: "find",
+            now: "set",
+            set: "now"
+        };
+        const dm = $("deckMode"), dt = $("deckTime"), lock = st.mode === "chase";
+        dm.innerHTML = `<span class="bk k-${other[st.mode]}">${NAME[other[st.mode]]}</span><span class="fr k-${st.mode}">${NAME[st.mode]}</span>`;
+        dm.setAttribute("aria-label", `模式：${NAME[st.mode]}，點一下換成${NAME[other[st.mode]]}`);
+        dt.innerHTML = `<span class="bk k-${other[st.tm]}">${NAME[other[st.tm]]}</span><span class="fr k-${st.tm}">${NAME[st.tm]}<small>週${WDN[wd]} ${TL.fmt(min)}</small></span>`;
+        dt.classList.toggle("lock", lock);
+        dt.setAttribute("aria-label", lock ? `時間：現在 週${WDN[wd]} ${TL.fmt(min)}（追車只能用現在）` : `時間：${NAME[st.tm]} 週${WDN[wd]} ${TL.fmt(min)}，點一下換成${NAME[other[st.tm]]}`);
+    }
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function swapDeck(el, fn) {
+        if (reduce) {
+            fn();
+            return;
+        }
+        el.classList.add("swap");
+        setTimeout((() => {
+            el.classList.remove("swap");
+            fn();
+        }), 300);
+    }
+    $("deckMode").onclick = () => swapDeck($("deckMode"), (() => setMode(st.mode === "find" ? "chase" : "find")));
+    $("deckTime").onclick = () => {
+        if (st.mode === "chase") return setTm("set");
+        swapDeck($("deckTime"), (() => setTm(st.tm === "now" ? "set" : "now")));
+    };
+    document.querySelectorAll("[data-tm]").forEach((b => b.onclick = () => setTm(b.dataset.tm)));
+    function fly(btn, target, done) {
+        if (reduce) {
+            done();
+            return;
+        }
+        const a = btn.getBoundingClientRect(), b = target.querySelector(".fr").getBoundingClientRect(), f = document.createElement("div");
+        f.className = "fly " + [ ...btn.classList ].filter((c => c.startsWith("k-"))).join(" ");
+        Object.assign(f.style, {
+            left: a.left + "px",
+            top: a.top + "px",
+            width: a.width + "px",
+            height: a.height + "px"
+        });
+        document.body.appendChild(f);
+        done();
+        f.getBoundingClientRect();
+        Object.assign(f.style, {
+            left: b.left + "px",
+            top: b.top + "px",
+            width: b.width + "px",
+            height: b.height + "px",
+            borderRadius: "11px",
+            opacity: ".4"
+        });
+        setTimeout((() => f.remove()), 320);
+    }
+    function startStep(step) {
+        const box = $("start");
+        if (!step) {
+            box.hidden = true;
+            return;
+        }
+        box.hidden = false;
+        box.innerHTML = step === "mode" ? `<h2>你要做什麼？</h2><button type="button" class="big k-find" data-pick="find">找車<small>看附近什麼時候有車</small></button><button type="button" class="big k-chase" data-pick="chase">追車<small>追現在路上的車</small></button>` : `<h2>看哪個時間？</h2><button type="button" class="big k-now" data-pick="now">現在<small>用手機現在的時間</small></button><button type="button" class="big k-set" data-pick="set">自由設定<small>右邊拖時間、設定裡選星期</small></button>`;
+        box.querySelectorAll("[data-pick]").forEach((b => b.onclick = () => {
+            const v = b.dataset.pick;
+            if (step === "mode") fly(b, $("deckMode"), (() => {
+                setMode(v);
+                startStep(v === "find" ? "tm" : null);
+            })); else fly(b, $("deckTime"), (() => {
+                setTm(v);
+                startStep(null);
+            }));
+        }));
+        box.querySelector("[data-pick]").focus();
+    }
+    $("wdRow").innerHTML = [ 1, 2, 3, 4, 5, 6, 7 ].map((d => `<button type="button" data-wd="${d}" aria-label="星期${WDN[d]}">${WDN[d]}</button>`)).join("");
+    $("wdRow").querySelectorAll("[data-wd]").forEach((b => b.onclick = () => {
+        st.wd = +b.dataset.wd;
+        syncTime();
+        draw();
+    }));
+    $("tbTicks").innerHTML = [ 0, 6, 12, 18, 24 ].map((h => `<span style="top:${h / 24 * 100}%">${String(h).padStart(2, "0")}</span>`)).join("");
+    (function() {
+        const bar = $("tbar");
+        let on = false;
+        const setY = y => {
+            const r = bar.getBoundingClientRect();
+            const f = Math.max(0, Math.min(1, (y - r.top) / r.height));
+            const m = Math.min(1430, Math.round(f * 1440 / 10) * 10);
+            const hm = TL.fmt(m);
+            if (hm !== st.hm) {
+                st.hm = hm;
+                syncTime();
+                schedule();
+            }
+        };
+        bar.addEventListener("pointerdown", (e => {
+            on = true;
+            bar.setPointerCapture(e.pointerId);
+            setY(e.clientY);
+            e.preventDefault();
+        }));
+        bar.addEventListener("pointermove", (e => {
+            if (on) setY(e.clientY);
+        }));
+        const end = () => {
+            on = false;
+        };
+        bar.addEventListener("pointerup", end);
+        bar.addEventListener("pointercancel", end);
+        bar.addEventListener("keydown", (e => {
+            const d = {
+                ArrowUp: -10,
+                ArrowDown: 10,
+                PageUp: -60,
+                PageDown: 60
+            }[e.key];
+            if (!d) return;
+            e.preventDefault();
+            st.hm = TL.fmt(Math.max(0, Math.min(1430, TL.toMin(st.hm) + d)));
+            syncTime();
+            draw();
+        }));
+    })();
+    function syncTime() {
+        const set = st.tm === "set" && st.mode === "find";
+        $("tbar").hidden = $("wdRow").hidden = !set;
+        document.querySelectorAll("[data-tm]").forEach((x => {
+            x.setAttribute("aria-pressed", x.dataset.tm === st.tm);
+            x.disabled = st.mode === "chase" && x.dataset.tm === "set";
+        }));
+        $("tmHint").textContent = st.mode === "chase" ? "追車只能用現在時間。" : set ? "時間：拖地圖右邊的時間條（一格 10 分鐘）。" : "";
+        $("wdRow").querySelectorAll("[data-wd]").forEach((x => x.setAttribute("aria-pressed", +x.dataset.wd === st.wd)));
+        const m = TL.toMin(st.hm);
+        $("tbHd").textContent = st.hm;
+        $("tbHd").style.top = m / 1440 * 100 + "%";
+        $("tbar").setAttribute("aria-valuenow", m);
+        $("tbar").setAttribute("aria-valuetext", `星期${WDN[st.wd]} ${st.hm}`);
+        drawDecks();
+    }
+    setInterval((() => {
+        if (st.tm === "now") {
+            syncTime();
+            draw();
+        }
+    }), 6e4);
+    $("rad").oninput = e => {
+        st.radiusKm = +e.target.value;
+        $("radOut").textContent = st.radiusKm + " 公里";
+        circle.setRadius(st.radiusKm * 1e3);
+        draw();
+        loadLandmarks();
+    };
+    function setCenter(lat, lng, label, kind) {
+        st.center = {
+            lat: lat,
+            lng: lng
+        };
+        st.centerLabel = label;
+        st.originKind = kind || null;
+        circle.setLatLng([ lat, lng ]);
+        centerMk.setLatLng([ lat, lng ]);
+        map.fitBounds(circle.getBounds(), {
+            padding: [ 10, 10 ]
+        });
+        draw();
+        loadLandmarks();
+    }
+    function locState(k) {
+        $("locBtn").dataset.loc = k;
+        $("locBtn").textContent = k === "off" ? "◌" : "◎";
+        $("locBtn").setAttribute("aria-label", {
+            busy: "正在取得位置",
+            ok: "已用你的位置",
+            off: "定位沒開或抓不到，按一下看說明",
+            idle: "用我的位置"
+        }[k]);
+    }
+    function locate(auto) {
+        const say = t => {
+            if (auto !== true) flash(t, 4e3);
+        };
+        if (!navigator.geolocation) {
+            locState("off");
+            say("這個瀏覽器不能定位，請點左上搜尋地址。");
+            return;
+        }
+        locState("busy");
+        say("正在取得你的位置…");
+        const ok = p => {
+            if ($("msg").textContent === "正在取得你的位置…") msg("");
+            locState("ok");
+            st.locDone = true;
+            if (auto === true && st.originKind === "addr") return;
+            setCenter(p.coords.latitude, p.coords.longitude, "你的位置", "gps");
+        };
+        const fail = e => {
+            st.locDone = true;
+            locState("off");
+            setTimeout(draw, 0);
+            if (e && e.code === 1) say("定位沒開：到瀏覽器設定允許位置，或點左上搜尋地址。"); else say("抓不到位置：到窗邊再按 ◎，或點左上搜尋地址。");
+        };
+        navigator.geolocation.getCurrentPosition(ok, (e => {
+            if (e && e.code === 1) return fail(e);
+            navigator.geolocation.getCurrentPosition(ok, fail, {
+                enableHighAccuracy: false,
+                timeout: 15e3,
+                maximumAge: 3e5
+            });
+        }), {
+            enableHighAccuracy: true,
+            timeout: 8e3,
+            maximumAge: 6e4
+        });
+    }
+    $("locBtn").onclick = () => locate(false);
+    $("searchForm").addEventListener("submit", (async e => {
+        e.preventDefault();
+        const q = $("addr").value.trim();
+        if (!q) return;
+        const k0 = q.replace(/\s|高雄市?|台灣|臺灣/g, "");
+        if (k0) {
+            const pl = GAZ.filter((x => x.n.replace(/\s/g, "").includes(k0))).sort(((a, b) => (a.k === "p" ? 0 : 1) - (b.k === "p" ? 0 : 1) || a.n.length - b.n.length));
+            if (pl.length) {
+                flash("找到：「" + pl[0].n + "」", 4e3);
+                return setCenter(pl[0].lat, pl[0].lng, pl[0].n, "addr");
+            }
+        }
+        msg("搜尋中…");
+        const nomi = async text => {
+            const u = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=tw&accept-language=zh-TW&viewbox=120.10,23.30,120.60,22.45&bounded=1&q=" + encodeURIComponent(text);
+            const r = await fetch(u, {
+                headers: {
+                    Accept: "application/json"
+                }
+            });
+            return r.json();
+        };
+        try {
+            let j = await nomi(q);
+            if (!j.length && !/高雄/.test(q)) {
+                await new Promise((r => setTimeout(r, 1100)));
+                j = await nomi("高雄市 " + q);
+            }
+            if (j.length) {
+                msg("");
+                return setCenter(+j[0].lat, +j[0].lon, q, "addr");
+            }
+        } catch (err) {}
+        const k = q.replace(/\s/g, ""), hit = DATA.routes.flatMap((r => r.stops)).find((s => s.lat != null && s.name.replace(/\s/g, "").includes(k)));
+        if (hit) {
+            flash("用清運站名找到：「" + hit.name + "」", 5e3);
+            return setCenter(hit.lat, hit.lng, q, "addr");
+        }
+        msg("找不到「" + q + "」。試試看寫路名或地標名，例如「漢神巨蛋」「左營區 文自路」。");
+    }));
+    let lmTimer = 0, GAZ = [];
+    function loadLandmarks() {
+        if (lmLayer.getLayers().length) return;
+        clearTimeout(lmTimer);
+        lmTimer = setTimeout((async () => {
+            const all = DATA.routes.flatMap((r => r.stops)).filter((s => s.lat != null));
+            const S = Math.min(...all.map((s => s.lat))) - .02, N = Math.max(...all.map((s => s.lat))) + .02, W = Math.min(...all.map((s => s.lng))) - .02, E = Math.max(...all.map((s => s.lng))) + .02;
+            const bb = [ S, W, N, E ].map((v => v.toFixed(2))).join(","), key = "lm:" + bb;
+            let els = store.get(key);
+            if (!els) {
+                try {
+                    const q = `[out:json][timeout:40];(node["shop"="convenience"](${bb});node["amenity"="fuel"](${bb});\n          nwr["railway"="station"]["name"](${bb});nwr["public_transport"="station"]["name"](${bb});nwr["shop"~"^(mall|department_store)$"]["name"](${bb});\n          nwr["leisure"~"^(stadium|park)$"]["name"](${bb});nwr["amenity"~"^(hospital|school|university|college|marketplace|townhall)$"]["name"](${bb});nwr["tourism"]["name"](${bb});\n          way["highway"]["name"](${bb}););out center tags 6000;`;
+                    const r = await fetch("https://overpass-api.de/api/interpreter", {
+                        method: "POST",
+                        body: "data=" + encodeURIComponent(q),
+                        headers: {
+                            "Content-Type": "application/x-www-form-urlencoded"
+                        }
+                    });
+                    const raw = (await r.json()).elements;
+                    els = [];
+                    const seen = new Set;
+                    for (const e of raw) {
+                        const t = e.tags || {}, lat = e.lat ?? e.center?.lat, lng = e.lon ?? e.center?.lon;
+                        if (lat == null) continue;
+                        if (t.shop === "convenience" || t.amenity === "fuel") {
+                            els.push({
+                                lat: lat,
+                                lng: lng,
+                                k: t.amenity === "fuel" ? "g" : "c",
+                                n: t.name || t.brand || ""
+                            });
+                            continue;
+                        }
+                        const n = t.name;
+                        if (!n) continue;
+                        const key2 = n + "|" + (t.highway ? "road" : "");
+                        if (t.highway && seen.has(key2)) continue;
+                        seen.add(key2);
+                        els.push({
+                            lat: lat,
+                            lng: lng,
+                            k: t.highway ? "r" : "p",
+                            n: n
+                        });
+                    }
+                    store.set(key, els);
+                } catch (err) {
+                    els = null;
+                }
+            }
+            if (!els) {
+                flash("便利商店和加油站暫時無法取得，其他功能照常。", 4e3);
+                return;
+            }
+            GAZ = els.filter((x => x.k === "p" || x.k === "r"));
+            els.filter((x => x.k === "c" || x.k === "g")).forEach((x => L.marker([ x.lat, x.lng ], {
+                icon: L.divIcon({
+                    className: "",
+                    html: `<div class="lm lm-${x.k}">${x.k === "g" ? "油" : "便"}</div>`,
+                    iconSize: [ 0, 0 ]
+                }),
+                title: x.n,
+                interactive: false,
+                zIndexOffset: -500
+            }).addTo(lmLayer)));
+        }), 400);
+    }
+    if (false) {
+        const s = $("samples");
+        s.innerHTML = `<span class="note">示範模式：時間固定在週二 17:00（車最多的時候）。要看現在的車，點上方時間改「現在時間」。</span>`;
+    }
+    function lmZoom() {
+        const z = map.getZoom(), el = map.getContainer();
+        el.classList.toggle("lmz-mid", z >= 15 && z < 17);
+        el.classList.toggle("lmz-far", z < 15);
+    }
+    map.on("zoomend", lmZoom);
+    lmZoom();
+    freeButtons();
+    syncTime();
+    draw();
+    loadLandmarks();
+    if (location.hash === "#start" || !sampleMode && !store.get("pick:mode")) startStep("mode"); else if (!sampleMode && st.mode === "find" && !store.get("pick:tm")) startStep("tm");
+    map.fitBounds(circle.getBounds(), {
+        padding: [ 10, 10 ]
+    });
+    if (!sampleMode) locate(true);
+})();
+</script>
+
+</body></html>
