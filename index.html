@@ -1114,8 +1114,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const WDN = [ "", "一", "二", "三", "四", "五", "六", "日" ];
     const DATA_UPDATED = DATA.fetched ? Object.entries(DATA.fetched).map((([d, t]) => d + " " + t)).join("、") : (DATA.converted_at || "").slice(0, 10);
     const $ = id => document.getElementById(id);
+    const KEEP = /^(lm2?:|road:)/, MEM = new Map;
     const store = {
         get(k) {
+            if (!KEEP.test(k)) return MEM.has(k) ? MEM.get(k) : null;
             try {
                 return JSON.parse(localStorage.getItem(k));
             } catch (e) {
@@ -1123,11 +1125,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
             }
         },
         set(k, v) {
+            if (!KEEP.test(k)) return MEM.set(k, v);
             try {
                 localStorage.setItem(k, JSON.stringify(v));
             } catch (e) {}
         }
     };
+    try {
+        for (const k of Object.keys(localStorage)) if (/^(pick:|nav:)/.test(k)) localStorage.removeItem(k);
+    } catch (e) {}
     const hashPal = (location.hash || "").replace("#", "");
     const sampleMode = hashPal === "demo" || /claude/.test(location.hostname) || location.protocol === "file:" || function() {
         try {
@@ -1527,13 +1533,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
         $("legend").setAttribute("aria-expanded", st.legendOpen);
         $("legendFull").hidden = !st.legendOpen;
         $("legendFull").innerHTML = `\n    <div>${sw(pa.black)} 黑點：依時刻表推算，車最可能在這站（每條路線最多一個）</div>\n    <div>${sw(pa.darkred)} 深紅：比「趕」還急，馬上要到</div>\n    <div>${sw(pa.red)} 紅＝趕　${sw(pa.orange)} 橘＝中　${sw(pa.green)} 綠＝慢</div>\n    <div>${sw(pa.darkgreen)} 深綠：接近時間上限，還很久</div>\n    <div><span class="sw" style="background:repeating-linear-gradient(90deg,${pa.gray} 0 4px,transparent 4px 7px)"></span> 淡灰虛線：還沒到，但超過時間上限；點開一樣看得到時間</div>\n    <div><span class="sw" style="background:${pa.glow}"></span> 發光：今天這條路線有收資源回收</div>\n    <div>已經過了的站不顯示。</div>`;
-        $("foot").innerHTML = `依預定時刻推算，非即時位置。依公告時刻表，假日或停收以環保局公告為準。資料更新日期：${DATA_UPDATED}。<br>\n    清運資料：高雄市政府環境保護局 清潔車便民查詢系統（各站時刻、座標、一週班表）；地圖、地標：© OpenStreetMap 貢獻者；站和站之間的道路由 OSRM 路線規劃推算，不是官方路線。你的位置只在這個網頁裡用，不送出、不存（看地圖時，地圖服務會知道你在看哪一塊；輸入的搜尋字會送去開放地圖搜尋；你設的位置當導航起點時，按下導航會把那個位置交給 Google 地圖；設的位置不存手機，關掉網頁就忘）。<br>\n    目前有的區：${(DATA.districts || [ "左營區" ]).join("、")}；每站收運日照市府查詢系統的一週班表。<br><button class="btn" type="button" id="wipe">清除這支手機存的資料</button>`;
+        $("foot").innerHTML = `依預定時刻推算，非即時位置。依公告時刻表，假日或停收以環保局公告為準。資料更新日期：${DATA_UPDATED}。<br>\n    清運資料：高雄市政府環境保護局 清潔車便民查詢系統（各站時刻、座標、一週班表）；地圖、地標：© OpenStreetMap 貢獻者；站和站之間的道路由 OSRM 路線規劃推算，不是官方路線。你的位置只在這個網頁裡用，不送出、不存（看地圖時，地圖服務會知道你在看哪一塊；輸入的搜尋字會送去開放地圖搜尋；你設的位置當導航起點時，按下導航會把那個位置交給 Google 地圖；搜尋的字、你的位置、你選的找車／追車都不存手機，重新整理就忘；手機裡只存便利商店、地標和道路形狀的暫存，讓地圖開得快）。<br>\n    目前有的區：${(DATA.districts || [ "左營區" ]).join("、")}；每站收運日照市府查詢系統的一週班表。<br><button class="btn" type="button" id="wipe">清除這支手機存的資料</button>`;
         $("wipe").onclick = () => {
             try {
                 localStorage.clear();
                 sessionStorage.clear();
             } catch (e) {}
-            flash("已清除。這個網頁存在手機裡的只有：上次選的找車／追車和現在／自由設定、沿路追車第一站的選擇、地標和道路的暫存（都不含你的位置和時間）。", 6e3);
+            flash("已清除。這個網頁存在手機裡的只有：便利商店、地標和道路形狀的暫存（不含你的位置、搜尋和選擇）。", 6e3);
         };
     }
     $("legend").onclick = () => {
