@@ -95,7 +95,7 @@ body{background:var(--ground);color:var(--ink);font-family:var(--font);font-size
 .tmchoose{position:fixed;z-index:1600;top:calc(62px + env(safe-area-inset-top,0px));left:12px;width:min(260px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .tmchoose button{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 15px var(--font);cursor:pointer}
 .tmchoose button.pri{background:var(--accent);color:var(--panel);border:0}
-.tbar{position:fixed;z-index:900;right:0;top:calc(210px + env(safe-area-inset-top,0px));bottom:calc(110px + env(safe-area-inset-bottom,0px));width:60px;touch-action:none;cursor:ns-resize}
+.tbar{position:fixed;z-index:900;right:0;top:calc(252px + env(safe-area-inset-top,0px));bottom:calc(110px + env(safe-area-inset-bottom,0px));width:60px;touch-action:none;cursor:ns-resize}
 .tbar .rail{position:absolute;right:22px;top:0;bottom:0;width:6px;border-radius:3px;background:rgba(95,107,102,.45)}
 .tbar .tks span{position:absolute;right:34px;transform:translateY(-50%);font:13px var(--num);color:var(--muted);text-shadow:0 0 3px var(--panel)}
 .tbar .hd{position:absolute;right:4px;transform:translateY(-50%);background:var(--accent);color:var(--panel);border-radius:10px;padding:6px 8px;font:700 15px var(--num);box-shadow:0 2px 6px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap}
@@ -228,20 +228,28 @@ body{background:var(--ground);color:var(--ink);font-family:var(--font);font-size
 .tsv{width:1.6em;height:auto;vertical-align:-.3em}
 .truckic .tsv{width:46px;vertical-align:0}
 .truckic{font-size:30px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5));transform:translate(-50%,-80%);display:inline-block}
-.meic{transform:translate(-14px,-34px);display:inline-block;background:var(--panel);border:2px solid var(--accent);border-radius:10px;padding:3px 8px;font:700 13px var(--font);color:var(--accent);white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.meic{transform:translate(-14px,-38px);display:inline-block;background:#111;border:2px solid #fff;border-radius:10px;padding:3px 8px;font:700 13px var(--font);color:#fff;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 body.selon .tbar{bottom:calc(40vh + 12px)}
 body.selon .statuspill{display:none}
 body.selon .topbar .decks{visibility:hidden}
 .selcard .shd{position:sticky;top:-12px;z-index:2;display:flex;justify-content:space-between;gap:8px;margin:-4px 0 4px;background:var(--panel)}
 .selcard .shd .back{position:static;margin:0}
 .selcard .tg{min-height:44px;border:0;background:var(--chip);border-radius:12px;color:var(--ink);font:700 15px var(--font);padding:0 14px;cursor:pointer}
-body.selmini .selcard{max-height:calc(112px + env(safe-area-inset-bottom,0px));overflow:hidden}
-body.selon.selmini .tbar{bottom:calc(124px + env(safe-area-inset-bottom,0px))}
+body.selmini .selcard{max-height:calc(92px + env(safe-area-inset-bottom,0px));overflow:hidden}
+body.selon.selmini .tbar{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+.reco .rx{width:44px;height:44px;border:0;background:transparent;color:var(--muted);font-size:22px;cursor:pointer;flex:none}
+.recoopen{position:fixed;z-index:1100;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));min-height:48px;border:0;border-radius:24px;background:var(--accent);color:var(--panel);font:700 15px var(--font);padding:0 20px;box-shadow:0 2px 10px rgba(0,0,0,.3);cursor:pointer}
+.recst{display:inline-block;transform:translate(-50%,-50%);filter:drop-shadow(0 0 4px #ffc400) drop-shadow(0 0 7px #ffd54f)}
+.recst svg{width:18px;height:18px;display:block}
+body.selon .recst svg{width:26px;height:26px}
+.top,.reco,.card,.drawer,.res,.ask,.statuspill,.recoopen,.start,.warn{zoom:var(--uiz,1)}
+.drawer{width:calc(min(330px,86vw) / var(--uiz,1))}
 .fold{min-height:40px;border:0;background:var(--chip);border-radius:12px;color:var(--ink);font:700 14px var(--font);padding:0 12px;cursor:pointer;white-space:nowrap}
-.reco.folded{top:auto;max-height:calc(64px + env(safe-area-inset-bottom,0px));overflow:hidden}
+.reco{top:auto!important;max-height:55vh}
+.reco.folded{max-height:calc(50px + env(safe-area-inset-bottom,0px));overflow:hidden;padding-top:6px}
 .reco .rhd{position:sticky;top:-12px;z-index:2;background:var(--panel);align-items:center;margin:-4px 0 0;padding:2px 0}
 .reco .rhd .lab{flex:1;text-align:right}
-.card.folded{max-height:calc(64px + env(safe-area-inset-bottom,0px));overflow:hidden}
+.card.folded{max-height:calc(50px + env(safe-area-inset-bottom,0px));overflow:hidden}
 .card .fold{position:sticky;top:0;float:right;margin:-4px 4px 0 0}
 .res.folded{max-height:46px;overflow:hidden}
 .res .rh span{flex:1}
@@ -925,10 +933,19 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <div class="ask" id="ask" role="dialog" aria-label="設為你的位置" hidden></div>
 <div class="statuspill" id="status" aria-live="polite"></div>
 <div class="reco" id="reco" role="region" aria-label="推薦路線" hidden></div>
+<button type="button" class="recoopen" id="recoOpen" hidden>☰ 打開路線列表</button>
 <div class="card selcard" id="selCard" role="region" aria-label="你選的路線" hidden></div>
 <div class="drawer-bg" id="drawerBg" hidden></div>
 <aside class="drawer" id="drawer" aria-label="設定" hidden>
   <div class="hd2"><b>設定</b><button type="button" id="drawerX" aria-label="關閉設定">×</button></div>
+  <div class="sec">
+    <div class="lab">字的大小</div>
+    <div class="seg" role="group" aria-label="字的大小" style="display:flex">
+      <button type="button" data-fs="0.85" aria-pressed="false">小</button>
+      <button type="button" data-fs="1" aria-pressed="true">標準</button>
+      <button type="button" data-fs="1.2" aria-pressed="false">大</button>
+    </div>
+  </div>
   <div class="sec">
     <button type="button" class="recbtn" id="recBtn" aria-pressed="false">♻ 找回收：只顯示今天有收資源回收的路線</button>
   </div>
@@ -1251,13 +1268,19 @@ svg.leaflet-image-layer.leaflet-interactive path {
     }).addTo(map);
     const TRUCK = `<svg class="tsv" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 42"><path d="M10 8q2-4 8-4h20v26H10z" fill="#f5c400" stroke="#333" stroke-width="2" stroke-linejoin="round"/><path d="M10 10L2 16v14h8z" fill="#9e9e9e" stroke="#333" stroke-width="2" stroke-linejoin="round"/><path d="M4 22h6" stroke="#333" stroke-width="1.5"/><rect x="16" y="9" width="16" height="16" rx="2.5" fill="#fff" stroke="#333" stroke-width="1.5"/><path d="M19.5 13.5h9l-1.3 9h-6.4zM18.5 13.5h11M22 12h4" stroke="#333" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M38 14h12l8 9v7H38z" fill="#f5c400" stroke="#333" stroke-width="2" stroke-linejoin="round"/><path d="M42 17h7l5 6H42z" fill="#9fd3ff" stroke="#333" stroke-width="1.5"/><circle cx="16" cy="33" r="5" fill="#333"/><circle cx="16" cy="33" r="2" fill="#ccc"/><circle cx="50" cy="33" r="5" fill="#333"/><circle cx="50" cy="33" r="2" fill="#ccc"/></svg>`;
     const TRUCKR = TRUCK.replace('viewBox="0 0 64 42">', 'viewBox="0 -30 64 72">' + `<circle cx="24" cy="-14" r="14" fill="#fff" stroke="#1e8e3e" stroke-width="2.5"/><path d="M25.5 -20.9L29.8 -13.5" stroke="#1e8e3e" stroke-width="3.2" stroke-linecap="round"/><path d="M31.8 -10.1L27.0 -11.9L32.5 -15.1z" fill="#1e8e3e"/><path d="M29.3 -9.2L20.7 -9.2" stroke="#1e8e3e" stroke-width="3.2" stroke-linecap="round"/><path d="M16.7 -9.2L20.7 -12.4L20.7 -6.0z" fill="#1e8e3e"/><path d="M17.3 -11.8L21.5 -19.2" stroke="#1e8e3e" stroke-width="3.2" stroke-linecap="round"/><path d="M23.5 -22.7L24.3 -17.6L18.8 -20.8z" fill="#1e8e3e"/>`).replace('class="tsv"', 'class="tsv rec"');
+    const SELFAR = "#455a64";
+    document.querySelectorAll("[data-fs]").forEach(b => b.onclick = () => {
+        document.documentElement.style.setProperty("--uiz", b.dataset.fs);
+        document.querySelectorAll("[data-fs]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    });
+    const RECST = `<span class="recst" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="10 -28 28 28"><circle cx="24" cy="-14" r="14" fill="#fff" stroke="#1e8e3e" stroke-width="2.5"/><path d="M25.5 -20.9L29.8 -13.5" stroke="#1e8e3e" stroke-width="3.2" stroke-linecap="round"/><path d="M31.8 -10.1L27.0 -11.9L32.5 -15.1z" fill="#1e8e3e"/><path d="M29.3 -9.2L20.7 -9.2" stroke="#1e8e3e" stroke-width="3.2" stroke-linecap="round"/><path d="M16.7 -9.2L20.7 -12.4L20.7 -6.0z" fill="#1e8e3e"/><path d="M17.3 -11.8L21.5 -19.2" stroke="#1e8e3e" stroke-width="3.2" stroke-linecap="round"/><path d="M23.5 -22.7L24.3 -17.6L18.8 -20.8z" fill="#1e8e3e"/></svg></span>`;
     const routeLayer = L.layerGroup().addTo(map), lmLayer = L.layerGroup().addTo(map), labLayer = L.layerGroup().addTo(map);
     let cmpLabs = [];
     function placeLabels() {
         labLayer.clearLayers();
         if (!st.cmp && !st.sel) return;
         const used = [], hit = b => used.some(u => b.x < u.x + u.w && u.x < b.x + b.w && b.y < u.y + u.h && u.y < b.y + b.h);
-        document.querySelectorAll(".cmpic,.meic,.truckic").forEach(e => {
+        document.querySelectorAll(".cmpic,.meic,.truckic,.recst").forEach(e => {
             const r = e.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect();
             used.push({
                 x: r.left - m.left - 2,
@@ -1417,7 +1440,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
                         opacity: .5,
                         interactive: false
                     }).addTo(routeLayer);
-                    if (state.recycleToday && !ps) recGlow(ll, true);
+                    if (state.recycleToday) recGlow(ll, true);
                     L.polyline(ll, {
                         color: ps ? pa.gray : cc === null ? pa.gray : cc,
                         weight: 5,
@@ -1438,8 +1461,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
                     }).addTo(routeLayer);
                     continue;
                 }
-                const c = colorOf(B.i), far = c === null, inC = inside[k - 1] || inside[k];
-                if (state.recycleToday && !far) recGlow(ll, inC);
+                const c0 = colorOf(B.i), far = c0 === null && !sel, c = c0 === null ? SELFAR : c0, inC = inside[k - 1] || inside[k];
+                if (state.recycleToday) recGlow(ll, inC);
                 const line = L.polyline(ll, {
                     color: far ? pa.gray : c,
                     weight: far ? 2 : sel ? 7 : 5,
@@ -1474,10 +1497,21 @@ svg.leaflet-image-layer.leaflet-interactive path {
                 if (s.past && !sel) return;
                 if (sel && x.i !== st.selMy && x.i !== state.black) cmpLabs.push({
                     ll: [ x.s.lat, x.s.lng ],
-                    c: s.past ? pa.gray : colorOf(x.i) || pa.gray,
+                    c: s.past ? pa.gray : colorOf(x.i) || SELFAR,
                     t: x.s.start,
                     k: k
                 });
+                if (sel && x.i === st.selMy) {
+                    L.circleMarker([ x.s.lat, x.s.lng ], {
+                        radius: 9,
+                        color: "#fff",
+                        weight: 3,
+                        fillColor: "#111",
+                        fillOpacity: 1,
+                        interactive: false
+                    }).addTo(routeLayer);
+                    if (x.i !== state.black) return;
+                }
                 if (sel && s.past) {
                     L.circleMarker([ x.s.lat, x.s.lng ], {
                         radius: 3,
@@ -1489,7 +1523,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
                     }).addTo(routeLayer);
                     return;
                 }
-                const isB = x.i === state.black, c = colorOf(x.i), far = c === null;
+                const isB = x.i === state.black, c0 = colorOf(x.i), far = c0 === null && !sel, c = c0 === null ? SELFAR : c0;
                 if (sel && isB) {
                     L.marker([ x.s.lat, x.s.lng ], {
                         icon: L.divIcon({
@@ -1534,7 +1568,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
                 if (ms && ms.lat != null) L.marker([ ms.lat, ms.lng ], {
                     icon: L.divIcon({
                         className: "",
-                        html: `<span class="meic">📍 你在這等 ${ms.start}</span>`,
+                        html: `<span class="meic">推薦 ${ms.start}</span>`,
                         iconSize: [ 0, 0 ]
                     }),
                     interactive: false,
@@ -1542,6 +1576,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
                     zIndexOffset: 800
                 }).addTo(routeLayer);
             }
+            if (state.recycleToday && pts.length) L.marker([ pts[0].s.lat, pts[0].s.lng ], {
+                icon: L.divIcon({
+                    className: "",
+                    html: RECST,
+                    iconSize: [ 0, 0 ]
+                }),
+                interactive: false,
+                keyboard: false,
+                zIndexOffset: 650
+            }).addTo(routeLayer);
             lastDrawn.push({
                 it: it,
                 segs: segs
@@ -1562,6 +1606,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         if (sel) renderSel(items[0]);
         if (cmp) renderCmp();
         placeLabels();
+        recoOpenSync();
     }
     const warned = new Set;
     function doneWarn(left, doneIn, wd, min, R) {
@@ -2021,6 +2066,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     });
     function drawTicks() {
         const [lo, hi] = tbRange(), at = m => ((m - lo) / (hi - lo) * 100).toFixed(2) + "%";
+        if (st.cmp && st.mode !== "chase") {
+            $("tbTicks").innerHTML = `<span style="top:0%">${TL.fmt(lo)}</span><span style="top:100%">${TL.fmt(hi)}</span>`;
+            return;
+        }
         if (!st.sel) {
             $("tbTicks").innerHTML = [ 0, 6, 12, 18, 24 ].map(h => `<span style="top:${h / 24 * 100}%">${String(h).padStart(2, "0")}</span>`).join("");
             return;
@@ -2144,8 +2193,21 @@ svg.leaflet-image-layer.leaflet-interactive path {
     function closeReco() {
         $("reco").hidden = true;
     }
+    let recoX = false;
+    function recoOpenSync() {
+        $("recoOpen").hidden = !(recoX && $("reco").hidden && !st.sel && !st.cmp && st.mode !== "find");
+    }
+    document.addEventListener("click", e => {
+        if (!e.target.closest("#reco [data-rx]")) return;
+        recoX = true;
+        closeReco();
+        recoOpenSync();
+    });
+    $("recoOpen").onclick = () => openReco();
     function openReco() {
         if (st.mode === "find") return;
+        recoX = false;
+        $("recoOpen").hidden = true;
         hideCard();
         closeSearch();
         st.sel = null;
@@ -2157,14 +2219,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
         box.classList.remove("mini");
         if (!hasPos()) {
             box.classList.add("mini");
-            box.innerHTML = `<div class="rhd"><b>先設你的位置</b>${foldBtn("reco")}</div><div class="foot2" style="margin-top:6px">要先知道你在哪，才能列出離你近的路線：在上方搜尋地點、在地圖上長按你的位置，或按下面用手機定位。</div><button type="button" class="big2" data-loc>用我的位置</button>`;
+            box.innerHTML = `<div class="rhd"><b>先設你的位置</b>${foldBtn("reco")}<button type="button" class="rx" data-rx aria-label="關閉">×</button></div><div class="foot2" style="margin-top:6px">要先知道你在哪，才能列出離你近的路線：在上方搜尋地點、在地圖上長按你的位置，或按下面用手機定位。</div><button type="button" class="big2" data-loc>用我的位置</button>`;
             box.hidden = false;
             foldSync("reco");
             box.querySelector("[data-loc]").onclick = () => locate(false);
             return;
         }
         const {wd: wd} = nowParts(), G = recoList(), chase = st.mode === "chase";
-        let h = `<div class="rhd"><b>${chase ? "追車：現在還沒收完的" : "推薦路線・週" + WDN[wd]}</b><span class="lab">依離你多近排</span>${foldBtn("reco")}</div>\n  <div class="pos"><span>📍 你的位置：${esc(st.centerLabel)}</span><button type="button" data-pos>換位置</button></div>`;
+        let h = `<div class="rhd"><b>${chase ? "追車：現在還沒收完的" : "推薦路線・週" + WDN[wd]}</b><span class="lab">依離你多近排</span>${foldBtn("reco")}<button type="button" class="rx" data-rx aria-label="關閉列表">×</button></div>\n  <div class="pos"><span>📍 你的位置：${esc(st.centerLabel)}</span><button type="button" data-pos>換位置</button></div>`;
         if (!chase) h += `<div class="wdrow" role="group" aria-label="星期">${[ 1, 2, 3, 4, 5, 6, 7 ].map(d => `<button type="button" data-rwd="${d}" aria-pressed="${d === wd}" aria-label="星期${WDN[d]}">${WDN[d]}</button>`).join("")}</div>`;
         if (!G.length) h += `<div class="foot2">${chase ? "現在沒有還沒收完的路線。" : "這天沒有垃圾車。"}</div>${chase ? '<button type="button" class="big2" data-toroute>改用推薦路線看別的時間</button>' : ""}`;
         for (const x of G) {
@@ -2224,6 +2286,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
         hideCard();
         closeSearch();
         if (!fromBack) pushNav();
+        if (st.mode !== "chase" && !fromBack) {
+            st.tm = "set";
+            st.hm = TL.fmt(Math.min(1430, Math.floor(Math.min(...c.list.map(x => x.t)) / 10) * 10));
+        }
         syncTime();
         draw();
         const pts = [];
@@ -2291,7 +2357,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
             my: ts[st.selMy]
         };
     }
+    function cmpRange() {
+        let lo = 1440, hi = 0;
+        for (const x of st.cmp.list) {
+            const ts = TL.stopTimes(DATA.routes.find(r => r.id === x.id));
+            lo = Math.min(lo, ts[0]);
+            hi = Math.max(hi, ts[ts.length - 1]);
+        }
+        lo = Math.min(1420, Math.floor(lo / 10) * 10);
+        return [ lo, Math.max(lo + 10, Math.min(1430, Math.ceil(hi / 10) * 10)) ];
+    }
     function tbRange() {
+        if (st.cmp && st.mode !== "chase") return cmpRange();
         if (!st.sel || st.mode === "chase") return [ 0, 1430 ];
         const x = selTimes(), lo = Math.min(x.lo, 1420);
         return [ lo, Math.max(x.hi, lo + 10) ];
@@ -2439,6 +2516,25 @@ svg.leaflet-image-layer.leaflet-interactive path {
         box.querySelectorAll("[data-other]").forEach(b => b.onclick = () => selectRoute(b.dataset.other, +b.dataset.my));
     }
     var railKey = "", railCnt = null;
+    function paintCmpRail(bar, rail) {
+        const {wd: wd} = nowParts(), [lo, hi] = cmpRange(), rs = st.cmp.list.map(x => DATA.routes.find(r => r.id === x.id)), h = Math.round(rail.getBoundingClientRect().height) || 500, step = 10 / (hi - lo) * h;
+        bar.classList.add("cnt");
+        const nAt = m => rs.filter(rt => {
+            const s = TL.routeState(rt, m, wd, DATA.garbage_days);
+            return s.runsToday && !s.done && s.black != null;
+        }).length;
+        let svg = `<svg width="22" height="${h}" viewBox="0 0 22 ${h}" aria-hidden="true"><rect x="9" y="0" width="4" height="${h}" rx="2" fill="${railCol(0)}"/>`;
+        for (let m = lo; m < hi; m += 10) {
+            const n = nAt(m);
+            if (!n) continue;
+            const w = Math.min(22, 6 + n * 1.3);
+            svg += `<rect data-n="${n}" x="${(11 - w / 2).toFixed(1)}" y="${((m - lo) / (hi - lo) * h).toFixed(1)}" width="${w.toFixed(1)}" height="${(step + .6).toFixed(1)}" fill="${railCol(n)}"/>`;
+        }
+        rail.innerHTML = svg + "</svg>";
+        const n = nAt(TL.toMin(st.hm)), tx = n ? `這 ${st.cmp.list.length} 條有 ${n} 條在跑` : "這幾條都還沒出發或已收完";
+        $("tbHd").innerHTML = `${st.hm}<small>${n ? n + " 條在跑" : "沒有車"}</small>`;
+        $("tbar").setAttribute("aria-valuetext", `星期${WDN[st.wd]} ${st.hm}，${tx}`);
+    }
     function railCounts() {
         const {wd: wd} = nowParts(), R = st.radiusKm * 1e3, key = [ st.center.lat, st.center.lng, wd, R, !!st.recOnly ].join("|");
         if (key === railKey) return railCnt;
@@ -2466,6 +2562,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             $("tbHd").textContent = st.hm;
             return;
         }
+        if (st.cmp && st.mode !== "chase") return paintCmpRail(bar, rail);
         const cnt = railCounts(), h = Math.round(rail.getBoundingClientRect().height) || 500;
         bar.classList.add("cnt");
         let svg = `<svg width="22" height="${h}" viewBox="0 0 22 ${h}" aria-hidden="true"><rect x="9" y="0" width="4" height="${h}" rx="2" fill="${railCol(0)}"/>`;
