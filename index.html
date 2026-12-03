@@ -1332,10 +1332,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
                 const thru = x => x.off && x.r >= 0;
                 const road = ROADS[rt.id], ll = road && road[k - 1] || [ [ A.s.lat, A.s.lng ], [ B.s.lat, B.s.lng ] ];
                 if (cmp) {
+                    const ps = sb.past && !thru(sb), cc = ps ? null : colorOf(B.i);
                     L.polyline(ll, {
                         color: cmpCol(rt.id),
-                        weight: 6,
-                        opacity: .9,
+                        weight: 12,
+                        opacity: .5,
+                        interactive: false
+                    }).addTo(routeLayer);
+                    L.polyline(ll, {
+                        color: ps ? pa.gray : cc === null ? pa.gray : cc,
+                        weight: 5,
+                        opacity: .95,
+                        dashArray: !ps && cc === null ? "5 6" : null,
                         interactive: false
                     }).addTo(routeLayer);
                     segs.push(ll);
@@ -1372,11 +1380,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
             pts.forEach(((x, k) => {
                 const s = state.stops[x.i];
                 if (cmp) {
+                    const c = s.past ? pa.gray : x.i === state.black ? pa.black : colorOf(x.i) || pa.gray;
                     L.circleMarker([ x.s.lat, x.s.lng ], {
-                        radius: 4,
-                        color: "#fff",
-                        weight: 1.5,
-                        fillColor: cmpCol(rt.id),
+                        radius: x.i === state.black ? 7 : 4,
+                        color: cmpCol(rt.id),
+                        weight: 2,
+                        fillColor: c,
                         fillOpacity: 1,
                         interactive: false
                     }).addTo(routeLayer);
@@ -2136,7 +2145,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     }
     function renderCmp() {
         const box = $("selCard"), c = st.cmp;
-        box.innerHTML = `<button type="button" class="back" data-back>‹ 回列表</button><div class="cd" style="font-size:18px">比較 ${c.g * 2}–${c.g * 2 + 2} 點的 ${c.list.length} 條</div><div class="sub">地圖上的顏色對照下面；時間是車到你最近那站。</div>` + c.list.map(((x, k) => {
+        box.innerHTML = `<button type="button" class="back" data-back>‹ 回列表</button><div class="cd" style="font-size:18px">比較 ${c.g * 2}–${c.g * 2 + 2} 點的 ${c.list.length} 條</div><div class="sub">外框顏色對照下面號碼；線的顏色照舊是時間（紅＝快到、綠＝還久）。</div>` + c.list.map(((x, k) => {
             const rt = DATA.routes.find((r => r.id === x.id));
             return `<button type="button" class="crow" data-sel="${esc(x.id)}" data-my="${x.my}"><span class="sw2" style="background:${CMPC[k]}">${k + 1}</span><span class="n"><b>${TL.fmt(x.t)}</b> 經過「${esc(rt.stops[x.my].name)}」<small>離你 ${dkm(x.d)}・整條 ${rt.stops[0].start}–${rt.stops[rt.stops.length - 1].start}</small></span><span class="pk">選這條</span></button>`;
         })).join("");
