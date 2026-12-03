@@ -230,6 +230,8 @@ body{background:var(--ground);color:var(--ink);font-family:var(--font);font-size
 body.selon .tbar{bottom:calc(40vh + 12px)}
 body.selon .statuspill{display:none}
 .tbar .rail svg{position:absolute;inset:0;overflow:visible}
+.recflow{animation:recflow 1.1s linear infinite}
+@keyframes recflow{to{stroke-dashoffset:-36}}
 .tbar.cnt .rail{background:none;width:22px;right:14px}
 .tbar .hd small{display:block;font:600 11px var(--font);opacity:.92}
 .tbar .tks span.me{color:var(--accent);font-weight:700}
@@ -1276,6 +1278,23 @@ svg.leaflet-image-layer.leaflet-interactive path {
         return st.mode === "chase" ? SPANS.chase : st.freeMax;
     }
     let lastDrawn = [];
+    function recGlow(ll, inC) {
+        L.polyline(ll, {
+            color: P().glow,
+            weight: 13,
+            opacity: inC ? .3 : .12,
+            interactive: false
+        }).addTo(routeLayer);
+        L.polyline(ll, {
+            color: P().glow,
+            weight: 11,
+            opacity: inC ? .95 : .35,
+            dashArray: "7 11",
+            lineCap: "butt",
+            className: "recflow",
+            interactive: false
+        }).addTo(routeLayer);
+    }
     function draw() {
         document.body.className = "pal-" + pal + (st.sel || st.cmp ? " selon" : "");
         routeLayer.clearLayers();
@@ -1339,6 +1358,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
                         opacity: .5,
                         interactive: false
                     }).addTo(routeLayer);
+                    if (state.recycleToday && !ps) recGlow(ll, true);
                     L.polyline(ll, {
                         color: ps ? pa.gray : cc === null ? pa.gray : cc,
                         weight: 5,
@@ -1360,12 +1380,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
                     continue;
                 }
                 const c = colorOf(B.i), far = c === null, inC = inside[k - 1] || inside[k];
-                if (state.recycleToday && !far) L.polyline(ll, {
-                    color: pa.glow,
-                    weight: 13,
-                    opacity: inC ? .45 : .18,
-                    interactive: false
-                }).addTo(routeLayer);
+                if (state.recycleToday && !far) recGlow(ll, inC);
                 const line = L.polyline(ll, {
                     color: far ? pa.gray : c,
                     weight: far ? 2 : sel ? 7 : 5,
@@ -1694,7 +1709,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         $("legend").innerHTML = `${sw(pa.black)}${sw(pa.darkred)}${sw(pa.red)}${sw(pa.orange)}${sw(pa.green)}${sw(pa.darkgreen)} <span>顏色說明 ${st.legendOpen ? "▴" : "▾"}</span>`;
         $("legend").setAttribute("aria-expanded", st.legendOpen);
         $("legendFull").hidden = !st.legendOpen;
-        $("legendFull").innerHTML = `\n    <div>${sw(pa.black)} 黑點：依時刻表推算，車最可能在這站（每條路線最多一個）</div>\n    <div>${sw(pa.darkred)} 深紅：比「趕」還急，馬上要到</div>\n    <div>${sw(pa.red)} 紅＝趕　${sw(pa.orange)} 橘＝中　${sw(pa.green)} 綠＝慢</div>\n    <div>${sw(pa.darkgreen)} 深綠：接近時間上限，還很久</div>\n    <div><span class="sw" style="background:repeating-linear-gradient(90deg,${pa.gray} 0 4px,transparent 4px 7px)"></span> 淡灰虛線：還沒到，但超過時間上限；點開一樣看得到時間</div>\n    <div><span class="sw" style="background:${pa.glow}"></span> 發光：今天這條路線有收資源回收</div>\n    <div>已經過了的站不顯示。</div>`;
+        $("legendFull").innerHTML = `\n    <div>${sw(pa.black)} 黑點：依時刻表推算，車最可能在這站（每條路線最多一個）</div>\n    <div>${sw(pa.darkred)} 深紅：比「趕」還急，馬上要到</div>\n    <div>${sw(pa.red)} 紅＝趕　${sw(pa.orange)} 橘＝中　${sw(pa.green)} 綠＝慢</div>\n    <div>${sw(pa.darkgreen)} 深綠：接近時間上限，還很久</div>\n    <div><span class="sw" style="background:repeating-linear-gradient(90deg,${pa.gray} 0 4px,transparent 4px 7px)"></span> 淡灰虛線：還沒到，但超過時間上限；點開一樣看得到時間</div>\n    <div><span class="sw" style="background:${pa.glow}"></span> 金色流光：今天這條路線有收資源回收</div>\n    <div>已經過了的站不顯示。</div>`;
         $("foot").innerHTML = `依預定時刻推算，非即時位置。依公告時刻表，假日或停收以環保局公告為準。資料更新日期：${DATA_UPDATED}。<br>\n    清運資料：高雄市政府環境保護局 清潔車便民查詢系統（各站時刻、座標、一週班表）；地圖、地標：© OpenStreetMap 貢獻者；站和站之間的道路由 OSRM 路線規劃推算，不是官方路線。你的位置只在這個網頁裡用，不送出、不存（看地圖時，地圖服務會知道你在看哪一塊；輸入的搜尋字會送去開放地圖搜尋；你設的位置當導航起點時，按下導航會把那個位置交給 Google 地圖；搜尋的字、你的位置、你選的找車／追車都不存手機，重新整理就忘；手機裡只存便利商店、地標和道路形狀的暫存，讓地圖開得快）。<br>\n    目前有的區：${(DATA.districts || [ "左營區" ]).join("、")}；每站收運日照市府查詢系統的一週班表。<br><button class="btn" type="button" id="wipe">清除這支手機存的資料</button>`;
         $("wipe").onclick = () => {
             try {
@@ -2072,7 +2087,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         if (!G.length) h += `<div class="foot2">${chase ? "現在沒有還沒收完的路線。" : "這天沒有垃圾車。"}</div>${chase ? '<button type="button" class="big2" data-toroute>改用推薦路線看別的時間</button>' : ""}`;
         for (const x of G) {
             h += `<h4><span>${x.g * 2}–${x.g * 2 + 2} 點</span>${x.list.length > 1 ? `<button type="button" data-cmp="${x.g}">在地圖上比較這 ${x.list.length} 條</button>` : ""}</h4>` + (x.n < 3 ? `<div class="few">這個時段全區只有 ${x.n} 條</div>` : "");
-            h += x.list.map((y => `<button type="button" class="it" data-sel="${esc(y.rt.id)}" data-my="${y.i}"><span class="t">${TL.fmt(y.t)}</span><span class="n">經過「${esc(y.rt.stops[y.i].name)}」<small>離你 ${dkm(y.d)}・整條 ${y.rt.stops[0].start}–${y.rt.stops[y.rt.stops.length - 1].start}</small></span><span class="pk">選這條</span></button>`)).join("");
+            h += x.list.map((y => `<button type="button" class="it" data-sel="${esc(y.rt.id)}" data-my="${y.i}"><span class="t">${TL.fmt(y.t)}</span><span class="n">經過「${esc(y.rt.stops[y.i].name)}」<small>離你 ${dkm(y.d)}・整條 ${y.rt.stops[0].start}–${y.rt.stops[y.rt.stops.length - 1].start}${y.rt.recycle_days.includes(wd) ? "・♻ 收回收" : ""}</small></span><span class="pk">選這條</span></button>`)).join("");
         }
         if (G.length) h += `<div class="foot2">時間是車到你最近那站的時間。沒列出的時段，你附近沒有車${chase ? "（或已經收完）" : ""}。目前有資料的區：${esc((DATA.districts || [ "左營區" ]).join("、"))}。</div>`;
         box.innerHTML = h;
@@ -2292,7 +2307,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             } : null,
             first: st.navFirst
         });
-        box.innerHTML = `<button type="button" class="back" data-back>‹ ${st.cmpBack ? "回比較" : "換路線"}</button><div class="cd${missed ? " miss" : ""}">${cd}</div><div class="sub">整條 ${rt.stops[0].start}–${rt.stops[last].start}・週${WDN[wd]}</div>${rows}${miss}` + (nav ? `<div class="nav"><a href="${nav.wait.url}" target="_blank" rel="noopener">去等車</a><a class="alt" href="${nav.chase.url}" target="_blank" rel="noopener">沿路追車</a></div>` : "");
+        box.innerHTML = `<button type="button" class="back" data-back>‹ ${st.cmpBack ? "回比較" : "換路線"}</button><div class="cd${missed ? " miss" : ""}">${cd}</div><div class="sub">整條 ${rt.stops[0].start}–${rt.stops[last].start}・週${WDN[wd]}${state.recycleToday ? "・♻ 今天有收資源回收" : ""}</div>${rows}${miss}` + (nav ? `<div class="nav"><a href="${nav.wait.url}" target="_blank" rel="noopener">去等車</a><a class="alt" href="${nav.chase.url}" target="_blank" rel="noopener">沿路追車</a></div>` : "");
         box.hidden = false;
         box.querySelector("[data-back]").onclick = navBack;
         const sm = box.querySelector("[data-same]");
