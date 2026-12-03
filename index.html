@@ -121,14 +121,14 @@ body{background:var(--ground);color:var(--ink);font-family:var(--font);font-size
 .topbar .decks{flex:1;display:flex;justify-content:center;gap:10px;min-width:0}
 .topbar .round{margin-left:0}
 #topToggle{width:44px;padding:0;font-size:20px}
-.deck{all:unset;position:relative;width:98px;height:68px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.deck{all:unset;position:relative;width:80px;height:54px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .deck:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:12px}
 .deck .bk,.deck .fr{position:absolute;box-sizing:border-box;border-radius:11px;color:#fff;transition:transform .3s ease,opacity .3s ease}
-.deck .bk{left:12px;top:0;width:86px;height:40px;padding:3px 8px;font:700 13px var(--font);text-align:right;box-shadow:0 2px 6px rgba(0,0,0,.22)}
-.deck .fr{left:0;top:22px;width:86px;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 18px/1.1 var(--font);box-shadow:0 3px 10px rgba(0,0,0,.3)}
-.deck .fr small{font:700 13px var(--num);opacity:.95;margin-top:2px}
-.deck.swap .fr{transform:translate(12px,-22px) scale(.92);opacity:.6}
-.deck.swap .bk{transform:translate(-12px,22px)}
+.deck .bk{left:10px;top:0;width:70px;height:32px;padding:2px 7px;font:700 11px var(--font);text-align:right;box-shadow:0 2px 6px rgba(0,0,0,.22)}
+.deck .fr{left:0;top:18px;width:70px;height:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 15px/1.1 var(--font);box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.deck .fr small{font:700 11px var(--num);opacity:.95;margin-top:1px}
+.deck.swap .fr{transform:translate(10px,-18px) scale(.92);opacity:.6}
+.deck.swap .bk{transform:translate(-10px,18px)}
 .deck.lock .bk{display:none}
 .deck.lock .fr{filter:saturate(.35)}
 .k-find{background:var(--c-find)}.k-chase{background:var(--c-chase)}.k-now{background:var(--c-now)}.k-set{background:var(--c-set)}
@@ -229,6 +229,13 @@ body{background:var(--ground);color:var(--ink);font-family:var(--font);font-size
 .meic{transform:translate(-14px,-34px);display:inline-block;background:var(--panel);border:2px solid var(--accent);border-radius:10px;padding:3px 8px;font:700 13px var(--font);color:var(--accent);white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 body.selon .tbar{bottom:calc(40vh + 12px)}
 body.selon .statuspill{display:none}
+body.selon .topbar .decks{visibility:hidden}
+.selcard .shd{position:sticky;top:-12px;z-index:2;display:flex;justify-content:space-between;gap:8px;margin:-4px 0 4px;background:var(--panel)}
+.selcard .shd .back{position:static;margin:0}
+.selcard .tg{min-height:44px;border:0;background:var(--chip);border-radius:12px;color:var(--ink);font:700 15px var(--font);padding:0 14px;cursor:pointer}
+body.selmini .selcard{max-height:calc(112px + env(safe-area-inset-bottom,0px));overflow:hidden}
+body.selon.selmini .tbar{bottom:calc(124px + env(safe-area-inset-bottom,0px))}
+.stt{display:inline-block;transform:translate(7px,-50%);font:800 12px var(--num);color:#fff;white-space:nowrap;text-shadow:1.5px 0 0 var(--c),-1.5px 0 0 var(--c),0 1.5px 0 var(--c),0 -1.5px 0 var(--c),1px 1px 0 var(--c),-1px -1px 0 var(--c),1px -1px 0 var(--c),-1px 1px 0 var(--c),0 0 3px var(--c)}
 .tbar .rail svg{position:absolute;inset:0;overflow:visible}
 .recflow{animation:recflow 1.1s linear infinite}
 @keyframes recflow{to{stroke-dashoffset:-36}}
@@ -1231,7 +1238,45 @@ svg.leaflet-image-layer.leaflet-interactive path {
         maxZoom: 19,
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>｜清運：高雄市環保局'
     }).addTo(map);
-    const routeLayer = L.layerGroup().addTo(map), lmLayer = L.layerGroup().addTo(map);
+    const routeLayer = L.layerGroup().addTo(map), lmLayer = L.layerGroup().addTo(map), labLayer = L.layerGroup().addTo(map);
+    let cmpLabs = [];
+    function placeLabels() {
+        labLayer.clearLayers();
+        if (!st.cmp) return;
+        const used = [], hit = b => used.some((u => b.x < u.x + u.w && u.x < b.x + b.w && b.y < u.y + u.h && u.y < b.y + b.h));
+        document.querySelectorAll(".cmpic").forEach((e => {
+            const r = e.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect();
+            used.push({
+                x: r.left - m.left - 2,
+                y: r.top - m.top - 2,
+                w: r.width + 4,
+                h: r.height + 4
+            });
+        }));
+        for (const l of cmpLabs.slice().sort(((a, b) => a.k - b.k))) {
+            const p = map.latLngToContainerPoint(l.ll), b = {
+                x: p.x + 5,
+                y: p.y - 9,
+                w: 42,
+                h: 18
+            };
+            if (hit(b)) continue;
+            used.push(b);
+            L.marker(l.ll, {
+                icon: L.divIcon({
+                    className: "",
+                    html: `<span class="stt" style="--c:${l.c}">${l.t}</span>`,
+                    iconSize: [ 0, 0 ]
+                }),
+                interactive: false,
+                keyboard: false,
+                zIndexOffset: 700
+            }).addTo(labLayer);
+        }
+    }
+    map.on("zoomend", (() => {
+        if (st.cmp) placeLabels();
+    }));
     let circle = L.circle([ st.center.lat, st.center.lng ], {
         radius: 2e3,
         color: "#1f6f5c",
@@ -1296,9 +1341,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
         }).addTo(routeLayer);
     }
     function draw() {
-        document.body.className = "pal-" + pal + (st.sel || st.cmp ? " selon" : "");
+        document.body.className = "pal-" + pal + (st.sel || st.cmp ? " selon" + (st.selMini ? " selmini" : "") : "");
         routeLayer.clearLayers();
         lastDrawn = [];
+        cmpLabs = [];
         const {wd: wd, min: min} = nowParts(), p = st.pts, pa = P(), R = st.radiusKm * 1e3, sel = st.sel, cmp = st.cmp;
         const items = [];
         let doneIn = 0, noRun = 0, noRec = 0, selOff = false;
@@ -1404,6 +1450,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
                         fillOpacity: 1,
                         interactive: false
                     }).addTo(routeLayer);
+                    if (x.i !== cmp.list.find((y => y.id === rt.id)).my) cmpLabs.push({
+                        ll: [ x.s.lat, x.s.lng ],
+                        c: cmpCol(rt.id),
+                        t: x.s.start,
+                        k: k
+                    });
                     return;
                 }
                 if (s.past && !sel) return;
@@ -1490,6 +1542,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         paintRail();
         if (sel) renderSel(items[0]);
         if (cmp) renderCmp();
+        placeLabels();
     }
     const warned = new Set;
     function doneWarn(left, doneIn, wd, min, R) {
@@ -1731,10 +1784,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
     };
     const ROADS = {}, roadQueue = [], roadAsked = new Set;
     let roadBusy = false;
+    const strHash = t => {
+        let h = 5381;
+        for (let i = 0; i < t.length; i++) h = (h << 5) + h + t.charCodeAt(i) | 0;
+        return (h >>> 0).toString(36);
+    };
+    try {
+        Object.keys(localStorage).filter((k => k.includes("road:v1:"))).forEach((k => localStorage.removeItem(k)));
+    } catch (e) {}
     function loadRoad(rt, pts) {
         if (ROADS[rt.id] || roadAsked.has(rt.id) || pts.length < 2) return;
         roadAsked.add(rt.id);
-        const key = "road:v1:" + rt.id + ":" + pts.length, c = store.get(key);
+        const key = "road:v2:" + rt.id + ":" + strHash(pts.map((x => x.s.lat.toFixed(5) + "," + x.s.lng.toFixed(5))).join(";")), c = store.get(key);
         if (c) {
             ROADS[rt.id] = c;
             return schedule();
@@ -2160,7 +2221,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     }
     function renderCmp() {
         const box = $("selCard"), c = st.cmp;
-        box.innerHTML = `<button type="button" class="back" data-back>‹ 回列表</button><div class="cd" style="font-size:18px">比較 ${c.g * 2}–${c.g * 2 + 2} 點的 ${c.list.length} 條</div><div class="sub">外框顏色對照下面號碼；線的顏色照舊是時間（紅＝快到、綠＝還久）。</div>` + c.list.map(((x, k) => {
+        box.innerHTML = selHead("‹ 回列表") + `<div class="cd" style="font-size:18px">比較 ${c.g * 2}–${c.g * 2 + 2} 點的 ${c.list.length} 條</div><div class="sub">外框顏色對照下面號碼；線的顏色照舊是時間（紅＝快到、綠＝還久）。</div>` + c.list.map(((x, k) => {
             const rt = DATA.routes.find((r => r.id === x.id));
             return `<button type="button" class="crow" data-sel="${esc(x.id)}" data-my="${x.my}"><span class="sw2" style="background:${CMPC[k]}">${k + 1}</span><span class="n"><b>${TL.fmt(x.t)}</b> 經過「${esc(rt.stops[x.my].name)}」<small>離你 ${dkm(x.d)}・整條 ${rt.stops[0].start}–${rt.stops[rt.stops.length - 1].start}</small></span><span class="pk">選這條</span></button>`;
         })).join("");
@@ -2248,6 +2309,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
     function hideSel() {
         $("selCard").hidden = true;
     }
+    function selHead(back) {
+        return `<div class="shd"><button type="button" class="back" data-back>${back}</button><button type="button" class="tg" data-tg aria-expanded="${!st.selMini}">${st.selMini ? "展開 ▴" : "收起 ▾"}</button></div>`;
+    }
+    document.addEventListener("click", (e => {
+        const b = e.target.closest("#selCard [data-tg]");
+        if (!b) return;
+        st.selMini = !st.selMini;
+        document.body.classList.toggle("selmini", st.selMini);
+        b.textContent = st.selMini ? "展開 ▴" : "收起 ▾";
+        b.setAttribute("aria-expanded", !st.selMini);
+        $("selCard").scrollTop = 0;
+    }));
     function renderSel(it) {
         const {rt: rt, state: state} = it, {wd: wd, min: min} = nowParts(), my = st.selMy, box = $("selCard"), nm = i => esc(rt.stops[i].name), last = rt.stops.length - 1;
         const missed = state.done || state.stops[my].past;
@@ -2307,7 +2380,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             } : null,
             first: st.navFirst
         });
-        box.innerHTML = `<button type="button" class="back" data-back>‹ ${st.cmpBack ? "回比較" : "換路線"}</button><div class="cd${missed ? " miss" : ""}">${cd}</div><div class="sub">整條 ${rt.stops[0].start}–${rt.stops[last].start}・週${WDN[wd]}${state.recycleToday ? "・♻ 今天有收資源回收" : ""}</div>${rows}${miss}` + (nav ? `<div class="nav"><a href="${nav.wait.url}" target="_blank" rel="noopener">去等車</a><a class="alt" href="${nav.chase.url}" target="_blank" rel="noopener">沿路追車</a></div>` : "");
+        box.innerHTML = selHead(`‹ ${st.cmpBack ? "回比較" : "換路線"}`) + `<div class="cd${missed ? " miss" : ""}">${cd}</div><div class="sub">整條 ${rt.stops[0].start}–${rt.stops[last].start}・週${WDN[wd]}${state.recycleToday ? "・♻ 今天有收資源回收" : ""}</div>${rows}${miss}` + (nav ? `<div class="nav"><a href="${nav.wait.url}" target="_blank" rel="noopener">去等車</a><a class="alt" href="${nav.chase.url}" target="_blank" rel="noopener">沿路追車</a></div>` : "");
         box.hidden = false;
         box.querySelector("[data-back]").onclick = navBack;
         const sm = box.querySelector("[data-same]");
