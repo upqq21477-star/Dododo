@@ -95,7 +95,7 @@ body{background:var(--ground);color:var(--ink);font-family:var(--font);font-size
 .tmchoose{position:fixed;z-index:1600;top:calc(62px + env(safe-area-inset-top,0px));left:12px;width:min(260px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .tmchoose button{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 15px var(--font);cursor:pointer}
 .tmchoose button.pri{background:var(--accent);color:var(--panel);border:0}
-.tbar{position:fixed;z-index:900;right:0;top:calc(150px + env(safe-area-inset-top,0px));bottom:calc(110px + env(safe-area-inset-bottom,0px));width:60px;touch-action:none;cursor:ns-resize}
+.tbar{position:fixed;z-index:900;right:0;top:calc(160px + env(safe-area-inset-top,0px));bottom:calc(110px + env(safe-area-inset-bottom,0px));width:60px;touch-action:none;cursor:ns-resize}
 .tbar .rail{position:absolute;right:22px;top:0;bottom:0;width:6px;border-radius:3px;background:rgba(95,107,102,.45)}
 .tbar .tks span{position:absolute;right:34px;transform:translateY(-50%);font:13px var(--num);color:var(--muted);text-shadow:0 0 3px var(--panel)}
 .tbar .hd{position:absolute;right:4px;transform:translateY(-50%);background:var(--accent);color:var(--panel);border-radius:10px;padding:6px 8px;font:700 15px var(--num);box-shadow:0 2px 6px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap}
@@ -148,6 +148,35 @@ body{background:var(--ground);color:var(--ink);font-family:var(--font);font-size
 .recbtn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 15px var(--font);cursor:pointer;text-align:left;padding:8px 12px}
 .recbtn[aria-pressed="true"]{background:#e0a400;border-color:#e0a400;color:#1d2421}
 .statuspill{position:fixed;z-index:950;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom,0px));background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;max-width:calc(100vw - 120px);overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.srow{display:flex;gap:8px;align-items:center;min-width:0}
+.top{grid-template-columns:minmax(0,1fr)}
+.srow .round{flex:none}
+.srow .search{border-radius:24px;min-height:48px;align-items:center}
+.srow .search .inbtn{min-width:44px;font-size:18px;color:var(--ink);font-weight:400}
+.srow .search input{padding-left:2px}
+.res{position:fixed;z-index:1200;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.2);overflow:auto;overscroll-behavior:contain;
+  top:calc(68px + env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));max-height:46vh}
+.res .rh{position:sticky;top:0;background:var(--panel);display:flex;align-items:center;justify-content:space-between;padding:0 0 0 12px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line)}
+.res .rh button{width:44px;height:44px;border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer}
+.res .it{all:unset;box-sizing:border-box;display:block;width:100%;min-height:48px;padding:7px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.res .it:last-child{border-bottom:0}
+.res .it b{display:block;font-weight:600;font-size:15px;line-height:1.3}
+.res .it small{display:block;font-size:12px;color:var(--muted);line-height:1.3}
+.res .it small.warn2{color:#b45309}
+.res .it[aria-current="true"]{background:var(--chip);box-shadow:inset 4px 0 0 var(--accent)}
+.res .it:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.res.side{left:auto;width:min(42vw,190px);top:calc(160px + env(safe-area-inset-top,0px));max-height:min(42vh,300px)}
+.tbar:not([hidden]) ~ .res.side{right:64px}
+.res.side .it{min-height:44px;padding:5px 9px}
+.res.side .it b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res.side .it small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ask{position:fixed;z-index:1550;box-sizing:border-box;left:50%;transform:translateX(-50%);bottom:calc(44px + env(safe-area-inset-bottom,0px));width:min(360px,calc(100vw - 24px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,.25);padding:10px 12px}
+.ask .q{font-size:15px;font-weight:700;line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ask .q2{font-size:12px;color:#b45309;margin-top:2px}
+.ask .bt{display:flex;gap:8px;margin-top:8px}
+.ask .bt button{flex:1;min-height:44px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.ask .bt button.ok{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.pin{width:22px;height:22px;margin:-22px 0 0 -11px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#d93025;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 @media (prefers-reduced-motion: reduce){#locBtn[data-loc="busy"]{animation:none;border:2px dashed var(--accent)}}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -788,13 +817,19 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <div id="map" role="application" aria-label="垃圾車地圖"></div>
 
 <div class="top">
+  <div class="srow">
+    <form class="search" id="searchForm" role="search">
+      <button type="button" class="inbtn" id="topToggle" aria-expanded="false" aria-controls="drawer" aria-label="設定">☰</button>
+      <input id="addr" type="search" enterkeyhint="search" placeholder="搜尋地址、店名或地標" aria-label="搜尋地址、店名或地標" autocomplete="off">
+      <button type="submit">找</button>
+    </form>
+    <button class="btn-solid round" id="locBtn" type="button" aria-label="用我的位置" data-loc="idle">◎</button>
+  </div>
   <div class="topbar">
-    <button class="btn-solid" id="topToggle" type="button" aria-expanded="false" aria-controls="drawer" aria-label="設定">☰</button>
     <div class="decks">
       <button type="button" class="deck" id="deckMode" aria-label="模式"></button>
       <button type="button" class="deck" id="deckTime" aria-label="時間"></button>
     </div>
-    <button class="btn-solid round" id="locBtn" type="button" aria-label="用我的位置" data-loc="idle">◎</button>
   </div>
   <div class="note" id="msg" hidden></div>
   <div class="samples" id="samples" hidden></div>
@@ -808,17 +843,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 <div class="card" id="card" role="dialog" aria-label="路線" hidden><button type="button" class="x" id="cardX" aria-label="關閉">×</button><div id="cardBody"></div></div>
 
+<div class="res" id="res" role="region" aria-label="搜尋結果" hidden></div>
+<div class="ask" id="ask" role="dialog" aria-label="設為你的位置" hidden></div>
 <div class="statuspill" id="status" aria-live="polite"></div>
 <div class="drawer-bg" id="drawerBg" hidden></div>
 <aside class="drawer" id="drawer" aria-label="設定" hidden>
   <div class="hd2"><b>設定</b><button type="button" id="drawerX" aria-label="關閉設定">×</button></div>
-  <div class="sec">
-    <div class="lab">地址、路名或地標</div>
-    <form class="search" id="searchForm">
-      <input id="addr" type="search" placeholder="例：漢神巨蛋、翠華路649號" aria-label="地址或路名" autocomplete="off">
-      <button type="submit">找</button>
-    </form>
-  </div>
   <div class="sec">
     <button type="button" class="recbtn" id="recBtn" aria-pressed="false">♻ 找回收：只顯示今天有收資源回收的路線</button>
   </div>
@@ -1363,8 +1393,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
             first: st.navFirst
         });
         if (nav) {
-            const fromTxt = nav.originKind === "gps" ? "從你手機現在的位置出發" : nav.originKind === "addr" ? `從「${esc(st.centerLabel)}」出發（你搜尋的地址）` : `你沒開定位也沒輸入地址，從垃圾車現在那站「${esc(nav.truck.s.name)}」出發`;
-            html += `<div class="nav">\n      <div class="navfirst"><span class="lab">沿路追車第一站</span><button type="button" data-first="black" aria-pressed="${nav.firstKind === "black"}">垃圾車現在那站</button><button type="button" data-first="near" aria-pressed="${nav.firstKind === "near"}" ${nav.canNear ? "" : "disabled"}>離我最近</button></div>\n      ${nav.canNear ? "" : "<small>要先定位或輸入地址，才能選「離我最近」。</small>"}\n      <a href="${nav.wait.url}" target="_blank" rel="noopener">去等車：${esc(nav.wait.stops[0].s.name)}（${nav.wait.stops[0].s.start}）</a>\n      <a class="alt" href="${nav.chase.url}" target="_blank" rel="noopener">沿路追車：經過 ${nav.chase.stops.length - 1} 站到終點</a>\n      <details class="chasebox"><summary>追車經過哪些站、從哪裡出發 ▾</summary><small>${nav.chase.stops.map((x => x.s.start + " " + esc(x.s.name))).join(" → ")}</small><br><small>導航開在 Google 地圖，${fromTxt}；地圖軟體裡看不到清運時間。</small></details></div>`;
+            const fromTxt = nav.originKind === "gps" ? "從你手機現在的位置出發" : nav.originKind === "addr" ? `從「${esc(st.centerLabel)}」出發（你設的位置）` : `你沒開定位也沒設位置，從垃圾車現在那站「${esc(nav.truck.s.name)}」出發`;
+            html += `<div class="nav">\n      <div class="navfirst"><span class="lab">沿路追車第一站</span><button type="button" data-first="black" aria-pressed="${nav.firstKind === "black"}">垃圾車現在那站</button><button type="button" data-first="near" aria-pressed="${nav.firstKind === "near"}" ${nav.canNear ? "" : "disabled"}>離我最近</button></div>\n      ${nav.canNear ? "" : "<small>要先定位或設好你的位置，才能選「離我最近」。</small>"}\n      <a href="${nav.wait.url}" target="_blank" rel="noopener">去等車：${esc(nav.wait.stops[0].s.name)}（${nav.wait.stops[0].s.start}）</a>\n      <a class="alt" href="${nav.chase.url}" target="_blank" rel="noopener">沿路追車：經過 ${nav.chase.stops.length - 1} 站到終點</a>\n      <details class="chasebox"><summary>追車經過哪些站、從哪裡出發 ▾</summary><small>${nav.chase.stops.map((x => x.s.start + " " + esc(x.s.name))).join(" → ")}</small><br><small>導航開在 Google 地圖，${fromTxt}；地圖軟體裡看不到清運時間。</small></details></div>`;
         }
         box.innerHTML = html;
         box.querySelectorAll("[data-first]").forEach((b => b.onclick = () => {
@@ -1497,7 +1527,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         $("legend").setAttribute("aria-expanded", st.legendOpen);
         $("legendFull").hidden = !st.legendOpen;
         $("legendFull").innerHTML = `\n    <div>${sw(pa.black)} 黑點：依時刻表推算，車最可能在這站（每條路線最多一個）</div>\n    <div>${sw(pa.darkred)} 深紅：比「趕」還急，馬上要到</div>\n    <div>${sw(pa.red)} 紅＝趕　${sw(pa.orange)} 橘＝中　${sw(pa.green)} 綠＝慢</div>\n    <div>${sw(pa.darkgreen)} 深綠：接近時間上限，還很久</div>\n    <div><span class="sw" style="background:repeating-linear-gradient(90deg,${pa.gray} 0 4px,transparent 4px 7px)"></span> 淡灰虛線：還沒到，但超過時間上限；點開一樣看得到時間</div>\n    <div><span class="sw" style="background:${pa.glow}"></span> 發光：今天這條路線有收資源回收</div>\n    <div>已經過了的站不顯示。</div>`;
-        $("foot").innerHTML = `依預定時刻推算，非即時位置。依公告時刻表，假日或停收以環保局公告為準。資料更新日期：${DATA_UPDATED}。<br>\n    清運資料：高雄市政府環境保護局 清潔車便民查詢系統（各站時刻、座標、一週班表）；地圖、地標：© OpenStreetMap 貢獻者；站和站之間的道路由 OSRM 路線規劃推算，不是官方路線。你的位置只在這個網頁裡用，不送出、不存（看地圖時，地圖服務會知道你在看哪一塊；輸入的地址會送去開放地圖搜尋；用地址當導航起點時，按下導航會把地址的位置交給 Google 地圖）。<br>\n    目前有的區：${(DATA.districts || [ "左營區" ]).join("、")}；每站收運日照市府查詢系統的一週班表。<br><button class="btn" type="button" id="wipe">清除這支手機存的資料</button>`;
+        $("foot").innerHTML = `依預定時刻推算，非即時位置。依公告時刻表，假日或停收以環保局公告為準。資料更新日期：${DATA_UPDATED}。<br>\n    清運資料：高雄市政府環境保護局 清潔車便民查詢系統（各站時刻、座標、一週班表）；地圖、地標：© OpenStreetMap 貢獻者；站和站之間的道路由 OSRM 路線規劃推算，不是官方路線。你的位置只在這個網頁裡用，不送出、不存（看地圖時，地圖服務會知道你在看哪一塊；輸入的搜尋字會送去開放地圖搜尋；你設的位置當導航起點時，按下導航會把那個位置交給 Google 地圖；設的位置不存手機，關掉網頁就忘）。<br>\n    目前有的區：${(DATA.districts || [ "左營區" ]).join("、")}；每站收運日照市府查詢系統的一週班表。<br><button class="btn" type="button" id="wipe">清除這支手機存的資料</button>`;
         $("wipe").onclick = () => {
             try {
                 localStorage.clear();
@@ -1793,13 +1823,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
         };
         if (!navigator.geolocation) {
             locState("off");
-            say("這個瀏覽器不能定位，請點左上搜尋地址。");
+            say("這個瀏覽器不能定位：在上方搜尋地址，或在地圖上長按設為你的位置。");
             return;
         }
         locState("busy");
         say("正在取得你的位置…");
         const ok = p => {
             if ($("msg").textContent === "正在取得你的位置…") msg("");
+            if (auto !== true) closeSearch();
             locState("ok");
             st.locDone = true;
             if (auto === true && st.originKind === "addr") return;
@@ -1809,7 +1840,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             st.locDone = true;
             locState("off");
             setTimeout(draw, 0);
-            if (e && e.code === 1) say("定位沒開：到瀏覽器設定允許位置，或點左上搜尋地址。"); else say("抓不到位置：到窗邊再按 ◎，或點左上搜尋地址。");
+            if (e && e.code === 1) say("定位沒開：到瀏覽器設定允許位置，或在上方搜尋、長按地圖設為你的位置。"); else say("抓不到位置：到窗邊再按 ◎，或在上方搜尋、長按地圖設為你的位置。");
         };
         navigator.geolocation.getCurrentPosition(ok, (e => {
             if (e && e.code === 1) return fail(e);
@@ -1825,45 +1856,202 @@ svg.leaflet-image-layer.leaflet-interactive path {
         });
     }
     $("locBtn").onclick = () => locate(false);
+    const norm = s => String(s || "").toLowerCase().replace(/\s|高雄市?|台灣|臺灣/g, "").replace(/7-?11|seven|小七|統一超商|7-?eleven/g, "7-eleven").replace(/全家便利商店|familymart/g, "全家").replace(/臺/g, "台");
+    const KIND = {
+        p: "地標",
+        c: "便利商店",
+        g: "加油站",
+        r: "路",
+        s: "清運站"
+    };
+    function localHits(q) {
+        const toks = String(q).split(/\s+/).map(norm).filter(Boolean);
+        if (!toks.length) return [];
+        const stops = DATA.routes.flatMap((r => r.stops)).filter((s => s.lat != null)).map((s => ({
+            n: s.name,
+            lat: s.lat,
+            lng: s.lng,
+            k: "s"
+        })));
+        const rank = {
+            p: 0,
+            c: 1,
+            g: 1,
+            r: 2,
+            s: 3
+        }, d = x => TL.dist(st.center.lat, st.center.lng, x.lat, x.lng);
+        return GAZ.concat(stops).filter((x => {
+            const n = norm(x.n);
+            return toks.every((k => n.includes(k)));
+        })).sort(((a, b) => rank[a.k] - rank[b.k] || d(a) - d(b))).slice(0, 8).map((x => ({
+            n: x.n,
+            sub: KIND[x.k],
+            lat: x.lat,
+            lng: x.lng,
+            src: x.k
+        })));
+    }
+    const nomi = async text => {
+        const u = "https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&countrycodes=tw&accept-language=zh-TW&viewbox=120.10,23.30,120.60,22.45&bounded=1&q=" + encodeURIComponent(text);
+        const r = await fetch(u, {
+            headers: {
+                Accept: "application/json"
+            }
+        });
+        return r.json();
+    };
+    const nomiItem = (x, approx) => {
+        const a = x.address || {}, parts = (x.display_name || "").split(",").map((s => s.trim()));
+        return {
+            n: x.name || parts[0] || "（沒有名稱）",
+            sub: [ a.city_district || a.suburb || a.town || "", a.road && a.road !== x.name ? a.road : "" ].filter(Boolean).join("・") || "開放地圖",
+            lat: +x.lat,
+            lng: +x.lon,
+            approx: approx
+        };
+    };
+    const sleep = ms => new Promise((r => setTimeout(r, ms)));
+    async function remoteHits(q) {
+        const hasNo = /\d+\s*號/.test(q);
+        let j = await nomi(q);
+        if (!j.length && !/高雄/.test(q)) {
+            await sleep(1100);
+            j = await nomi("高雄市 " + q);
+        }
+        if (hasNo && !j.some((x => (x.address || {}).house_number))) {
+            for (const q2 of [ q.replace(/\d+(之\d+)?\s*號.*$/, ""), q.replace(/\d+\s*(巷|弄).*$/, "") ]) {
+                if (!q2.trim() || q2 === q) continue;
+                await sleep(1100);
+                const j2 = await nomi(/高雄/.test(q2) ? q2 : "高雄市 " + q2);
+                if (j2.length) return j2.map((x => nomiItem(x, q2.trim())));
+            }
+            return j.map((x => nomiItem(x, "門牌")));
+        }
+        return j.map((x => nomiItem(x, null)));
+    }
+    let res = [], resAt = -1, pickMk = null, pick = null;
+    function showRes(side) {
+        const box = $("res");
+        if (!res.length) {
+            box.hidden = true;
+            return;
+        }
+        box.classList.toggle("side", !!side);
+        box.innerHTML = `<div class="rh"><span>找到 ${res.length} 筆</span><button type="button" data-close aria-label="關閉搜尋結果">×</button></div>` + res.map(((x, i) => `<button type="button" class="it" data-i="${i}" aria-current="${i === resAt}"><b>${esc(x.n)}</b><small${x.approx ? ' class="warn2"' : ""}>${x.approx ? "門牌位置不準，只找到路" : esc(x.sub)}</small></button>`)).join("");
+        box.hidden = false;
+        box.querySelector("[data-close]").onclick = closeSearch;
+        box.querySelectorAll("[data-i]").forEach((b => b.onclick = () => goRes(+b.dataset.i)));
+        if (side) {
+            const cur = box.querySelector('[aria-current="true"]');
+            if (cur) cur.scrollIntoView({
+                block: "nearest"
+            });
+        }
+    }
+    function goRes(i) {
+        resAt = i;
+        const x = res[i];
+        showRes(true);
+        askAt(x.lat, x.lng, x.n, x.approx);
+    }
+    function askAt(lat, lng, name, approx) {
+        hideCard();
+        pick = {
+            lat: lat,
+            lng: lng,
+            name: name
+        };
+        if (pickMk) pickMk.setLatLng([ lat, lng ]); else pickMk = L.marker([ lat, lng ], {
+            icon: L.divIcon({
+                className: "",
+                html: '<div class="pin"></div>',
+                iconSize: [ 0, 0 ]
+            }),
+            interactive: false,
+            keyboard: false,
+            zIndexOffset: 1e3
+        }).addTo(map);
+        map.setView([ lat, lng ], Math.max(map.getZoom(), 16), {
+            animate: false
+        });
+        if (!$("res").hidden && $("res").classList.contains("side")) map.panBy([ Math.round($("res").offsetWidth / 2), 0 ], {
+            animate: false
+        });
+        const box = $("ask");
+        box.innerHTML = `<div class="q">把「${esc(name)}」設為你的位置？</div>` + (approx ? `<div class="q2">這是路的位置，不是門牌；不準的話，在地圖上長按你家的位置。</div>` : "") + `<div class="bt"><button type="button" class="ok" data-ok>設為我的位置</button><button type="button" data-no>取消</button></div>`;
+        box.hidden = false;
+        delete box.dataset.toast;
+        box.querySelector("[data-ok]").onclick = () => {
+            const p = pick;
+            closeAsk();
+            setCenter(p.lat, p.lng, p.name, "addr");
+            toast("已設為你的位置：「" + p.name + "」。導航會從這裡出發；按右上 ◎ 可換回手機定位。");
+        };
+        box.querySelector("[data-no]").onclick = closeAsk;
+        box.querySelector("[data-ok]").focus({
+            preventScroll: true
+        });
+    }
+    let toastT = 0;
+    function toast(s) {
+        const box = $("ask");
+        box.innerHTML = `<div class="q2" style="color:var(--ink);font-size:14px">${esc(s)}</div>`;
+        box.hidden = false;
+        box.dataset.toast = "1";
+        clearTimeout(toastT);
+        toastT = setTimeout((() => {
+            if (box.dataset.toast) box.hidden = true;
+        }), 5e3);
+    }
+    function closeAsk() {
+        $("ask").hidden = true;
+        delete $("ask").dataset.toast;
+        pick = null;
+        if (pickMk) {
+            pickMk.remove();
+            pickMk = null;
+        }
+    }
+    function closeSearch() {
+        closeAsk();
+        res = [];
+        resAt = -1;
+        $("res").hidden = true;
+    }
+    map.on("contextmenu", (e => {
+        resAt = -1;
+        if (!$("res").hidden) showRes(true);
+        askAt(e.latlng.lat, e.latlng.lng, "地圖上選的點", null);
+    }));
+    document.addEventListener("keydown", (e => {
+        if (e.key === "Escape") {
+            if (!$("ask").hidden) closeAsk(); else if (!$("res").hidden) closeSearch();
+        }
+    }));
     $("searchForm").addEventListener("submit", (async e => {
         e.preventDefault();
         const q = $("addr").value.trim();
         if (!q) return;
-        const k0 = q.replace(/\s|高雄市?|台灣|臺灣/g, "");
-        if (k0) {
-            const pl = GAZ.filter((x => x.n.replace(/\s/g, "").includes(k0))).sort(((a, b) => (a.k === "p" ? 0 : 1) - (b.k === "p" ? 0 : 1) || a.n.length - b.n.length));
-            if (pl.length) {
-                flash("找到：「" + pl[0].n + "」", 4e3);
-                return setCenter(pl[0].lat, pl[0].lng, pl[0].n, "addr");
-            }
-        }
+        drawer(false);
+        $("addr").blur();
+        closeSearch();
         msg("搜尋中…");
-        const nomi = async text => {
-            const u = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=tw&accept-language=zh-TW&viewbox=120.10,23.30,120.60,22.45&bounded=1&q=" + encodeURIComponent(text);
-            const r = await fetch(u, {
-                headers: {
-                    Accept: "application/json"
-                }
-            });
-            return r.json();
-        };
+        const loc = localHits(q);
+        let rem = [];
         try {
-            let j = await nomi(q);
-            if (!j.length && !/高雄/.test(q)) {
-                await new Promise((r => setTimeout(r, 1100)));
-                j = await nomi("高雄市 " + q);
-            }
-            if (j.length) {
-                msg("");
-                return setCenter(+j[0].lat, +j[0].lon, q, "addr");
-            }
+            rem = await remoteHits(q);
         } catch (err) {}
-        const k = q.replace(/\s/g, ""), hit = DATA.routes.flatMap((r => r.stops)).find((s => s.lat != null && s.name.replace(/\s/g, "").includes(k)));
-        if (hit) {
-            flash("用清運站名找到：「" + hit.name + "」", 5e3);
-            return setCenter(hit.lat, hit.lng, q, "addr");
+        const out = [];
+        const dup = x => out.some((y => norm(y.n) === norm(x.n) && TL.dist(y.lat, y.lng, x.lat, x.lng) < 150));
+        for (const x of loc.filter((x => x.src !== "s")).concat(rem, loc.filter((x => x.src === "s")))) if (!dup(x) && out.length < 10) out.push(x);
+        if (!out.length) {
+            msg("找不到「" + q + "」。試試看寫店名、地標或路名，例如「漢神巨蛋」「左營區 文自路」；也可以在地圖上長按一個點。");
+            return;
         }
-        msg("找不到「" + q + "」。試試看寫路名或地標名，例如「漢神巨蛋」「左營區 文自路」。");
+        msg("");
+        res = out;
+        resAt = -1;
+        showRes(false);
     }));
     let lmTimer = 0, GAZ = [];
     function loadLandmarks() {
@@ -1872,7 +2060,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         lmTimer = setTimeout((async () => {
             const all = DATA.routes.flatMap((r => r.stops)).filter((s => s.lat != null));
             const S = Math.min(...all.map((s => s.lat))) - .02, N = Math.max(...all.map((s => s.lat))) + .02, W = Math.min(...all.map((s => s.lng))) - .02, E = Math.max(...all.map((s => s.lng))) + .02;
-            const bb = [ S, W, N, E ].map((v => v.toFixed(2))).join(","), key = "lm:" + bb;
+            const bb = [ S, W, N, E ].map((v => v.toFixed(2))).join(","), key = "lm2:" + bb;
             let els = store.get(key);
             if (!els) {
                 try {
@@ -1891,11 +2079,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
                         const t = e.tags || {}, lat = e.lat ?? e.center?.lat, lng = e.lon ?? e.center?.lon;
                         if (lat == null) continue;
                         if (t.shop === "convenience" || t.amenity === "fuel") {
+                            let n = t.name || t.brand || "";
+                            if (t.branch && !n.includes(t.branch)) n = (n + " " + t.branch).trim();
+                            if (!n && t.amenity !== "fuel") n = "便利商店";
                             els.push({
                                 lat: lat,
                                 lng: lng,
                                 k: t.amenity === "fuel" ? "g" : "c",
-                                n: t.name || t.brand || ""
+                                n: n
                             });
                             continue;
                         }
@@ -1920,7 +2111,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
                 flash("便利商店和加油站暫時無法取得，其他功能照常。", 4e3);
                 return;
             }
-            GAZ = els.filter((x => x.k === "p" || x.k === "r"));
+            GAZ = els.filter((x => x.n));
             els.filter((x => x.k === "c" || x.k === "g")).forEach((x => L.marker([ x.lat, x.lng ], {
                 icon: L.divIcon({
                     className: "",
