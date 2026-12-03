@@ -1250,6 +1250,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>｜清運：高雄市環保局'
     }).addTo(map);
     const TRUCK = `<svg class="tsv" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 42"><path d="M10 8q2-4 8-4h20v26H10z" fill="#f5c400" stroke="#333" stroke-width="2" stroke-linejoin="round"/><path d="M10 10L2 16v14h8z" fill="#9e9e9e" stroke="#333" stroke-width="2" stroke-linejoin="round"/><path d="M4 22h6" stroke="#333" stroke-width="1.5"/><rect x="16" y="9" width="16" height="16" rx="2.5" fill="#fff" stroke="#333" stroke-width="1.5"/><path d="M19.5 13.5h9l-1.3 9h-6.4zM18.5 13.5h11M22 12h4" stroke="#333" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M38 14h12l8 9v7H38z" fill="#f5c400" stroke="#333" stroke-width="2" stroke-linejoin="round"/><path d="M42 17h7l5 6H42z" fill="#9fd3ff" stroke="#333" stroke-width="1.5"/><circle cx="16" cy="33" r="5" fill="#333"/><circle cx="16" cy="33" r="2" fill="#ccc"/><circle cx="50" cy="33" r="5" fill="#333"/><circle cx="50" cy="33" r="2" fill="#ccc"/></svg>`;
+    const TRUCKR = TRUCK.replace('viewBox="0 0 64 42">', 'viewBox="0 -30 64 72">' + `<circle cx="24" cy="-14" r="14" fill="#fff" stroke="#1e8e3e" stroke-width="2.5"/><path d="M25.5 -20.9L29.8 -13.5" stroke="#1e8e3e" stroke-width="3.2" stroke-linecap="round"/><path d="M31.8 -10.1L27.0 -11.9L32.5 -15.1z" fill="#1e8e3e"/><path d="M29.3 -9.2L20.7 -9.2" stroke="#1e8e3e" stroke-width="3.2" stroke-linecap="round"/><path d="M16.7 -9.2L20.7 -12.4L20.7 -6.0z" fill="#1e8e3e"/><path d="M17.3 -11.8L21.5 -19.2" stroke="#1e8e3e" stroke-width="3.2" stroke-linecap="round"/><path d="M23.5 -22.7L24.3 -17.6L18.8 -20.8z" fill="#1e8e3e"/>`).replace('class="tsv"', 'class="tsv rec"');
     const routeLayer = L.layerGroup().addTo(map), lmLayer = L.layerGroup().addTo(map), labLayer = L.layerGroup().addTo(map);
     let cmpLabs = [];
     function placeLabels() {
@@ -1493,7 +1494,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
                     L.marker([ x.s.lat, x.s.lng ], {
                         icon: L.divIcon({
                             className: "",
-                            html: `<span class="truckic" aria-hidden="true">${TRUCK}</span>`,
+                            html: `<span class="truckic" aria-hidden="true">${state.recycleToday ? TRUCKR : TRUCK}</span>`,
                             iconSize: [ 0, 0 ]
                         }),
                         interactive: false,
