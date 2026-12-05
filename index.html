@@ -103,6 +103,13 @@ body{background:var(--ground);color:var(--ink);font-family:var(--font);font-size
 .tbar .hd{position:absolute;right:4px;transform:translateY(-50%);background:var(--accent);color:var(--panel);border-radius:10px;padding:6px 8px;font:700 15px var(--num);box-shadow:0 2px 6px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap}
 .tbar:focus-visible{outline:2px solid var(--accent)}
 .wdchip{position:fixed;z-index:950;right:4px;top:calc(160px + env(safe-area-inset-top,0px));width:52px;min-height:44px;border-radius:12px;border:2px solid var(--c-set,#6d3fb0);background:var(--panel);color:var(--ink);font:700 15px var(--font);box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer;padding:0}
+.chkonly{position:fixed;z-index:950;right:4px;top:calc(62px + env(safe-area-inset-top,0px));width:52px;min-height:44px;border-radius:12px;border:2px solid var(--muted);background:var(--panel);color:var(--ink);font:700 13px var(--font);line-height:1.15;box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer;padding:4px 0}
+.chkonly small{display:block;font:500 11px var(--font);color:var(--muted)}
+.chkonly[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.chkonly[aria-pressed="true"] small{color:var(--panel)}
+.chkb{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;margin-left:8px;min-height:44px;padding:0 10px;border-radius:18px;border:2px solid var(--muted);background:var(--chip);color:var(--ink);font:700 14px var(--font);cursor:pointer}
+.chkb i{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-radius:4px;font-style:normal;line-height:14px;text-align:center;font-size:13px}
+.chkb[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
 .wdchip small{display:block;font:500 11px var(--font);color:var(--muted)}
 .wdpick{position:fixed;z-index:1300;right:62px;top:calc(160px + env(safe-area-inset-top,0px));display:flex;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .wdpick button{width:38px;min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:600 15px var(--font);cursor:pointer;padding:0}
@@ -120,7 +127,9 @@ body{background:var(--ground);color:var(--ink);font-family:var(--font);font-size
 
 :root{--c-find:#1f6f5c;--c-chase:#c8641e;--c-now:#2b5ea7;--c-set:#6b4aa5}
 .topbar{display:flex;align-items:flex-start;gap:8px}
-.topbar .decks{flex:1;display:flex;justify-content:center;gap:10px;min-width:0}
+.topbar .decks{flex:1;display:flex;justify-content:center;gap:10px;min-width:0;pointer-events:none}
+.top>.topbar{pointer-events:none}
+.topbar .decks .deck,.topbar .round{pointer-events:auto}
 .topbar .round{margin-left:0}
 #topToggle{width:44px;padding:0;font-size:20px}
 .deck{all:unset;position:relative;width:80px;height:54px;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -227,6 +236,17 @@ body{background:var(--ground);color:var(--ink);font-family:var(--font);font-size
 .selcard .miss2 button{all:unset;box-sizing:border-box;display:block;width:100%;min-height:44px;padding:6px 0;font-size:15px;cursor:pointer;border-bottom:1px solid var(--line)}
 .selcard .miss2 small{color:var(--muted);font-size:13px}
 .selcard .nav{grid-template-columns:1fr 1fr}
+.selcard .icp{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.selcard .icp .tmrow{display:flex;gap:6px}
+.selcard .icp .tmrow button{flex:1;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--chip);color:var(--ink);font:700 15px var(--font);cursor:pointer}
+.selcard .icp .tmrow button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.selcard .icp .icpres{margin-top:6px;font-size:16px;line-height:1.45}
+.selcard .icp .icpres b{font-size:17px}
+.selcard .icp .retry{display:block;width:100%;min-height:44px;margin-top:6px;border-radius:10px;border:0;background:var(--ink);color:var(--panel);font:700 15px var(--font);cursor:pointer}
+.selcard .icp small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.selcard .icp .go{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.selcard .icp .go button,.selcard .icp .go a{min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;border:0;background:var(--chip);color:var(--ink);font:700 15px var(--font);text-decoration:none;cursor:pointer}
+.selcard .icp .go a{background:var(--ink);color:var(--panel)}
 .tsv{width:1.6em;height:auto;vertical-align:-.3em}
 .truckic .tsv{width:46px;vertical-align:0}
 .truckic{font-size:30px;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5));transform:translate(-50%,-80%);display:inline-block}
@@ -924,6 +944,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 <div class="start" id="start" role="dialog" aria-modal="true" aria-label="開始" hidden></div>
 
+<button type="button" class="chkonly" id="chkOnly" aria-pressed="false" aria-label="僅顯示勾選路線（目前關）">僅顯示<small>勾選 0</small></button>
 <button type="button" class="wdchip" id="wdChip" aria-haspopup="true" aria-expanded="false" hidden></button>
 <div class="wdpick" id="wdPick" role="group" aria-label="換星期" hidden></div>
 <div class="tbar" id="tbar" role="slider" tabindex="0" aria-label="自由設定的時間" aria-valuemin="0" aria-valuemax="1430" hidden>
@@ -1133,6 +1154,175 @@ svg.leaflet-image-layer.leaflet-interactive path {
             }
         };
     }
+    const MODES = {
+        walk: {
+            name: "走路",
+            kmh: 4.5,
+            oneway: false,
+            ok: h => !/^(motorway|motorway_link|trunk|trunk_link|construction|proposed|raceway)$/.test(h)
+        },
+        bike: {
+            name: "腳踏車",
+            kmh: 12,
+            oneway: true,
+            ok: h => !/^(motorway|motorway_link|trunk|trunk_link|steps|construction|proposed|raceway|bridleway)$/.test(h)
+        },
+        moto: {
+            name: "機車",
+            kmh: 25,
+            oneway: true,
+            ok: h => /^(primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|residential|unclassified|living_street|service|road)$/.test(h)
+        }
+    };
+    function buildGraph(elements, mode) {
+        const M = MODES[mode], pos = new Map;
+        for (const e of elements) if (e.type === "node") pos.set(e.id, [ e.lat, e.lon ]);
+        const idx = new Map, lat = [], lng = [], adj = [];
+        const nid = id => {
+            let k = idx.get(id);
+            if (k === undefined) {
+                k = lat.length;
+                idx.set(id, k);
+                const p = pos.get(id);
+                lat.push(p[0]);
+                lng.push(p[1]);
+                adj.push([]);
+            }
+            return k;
+        };
+        for (const e of elements) {
+            if (e.type !== "way" || !e.tags || !e.tags.highway || !M.ok(e.tags.highway)) continue;
+            if (e.tags.access === "no" || e.tags.access === "private") continue;
+            if (mode === "walk" && e.tags.foot === "no") continue;
+            if (mode === "bike" && e.tags.bicycle === "no") continue;
+            const ow = e.tags.oneway, rt = e.tags.junction === "roundabout";
+            let dir = 0;
+            if (M.oneway && !(mode === "bike" && e.tags["oneway:bicycle"] === "no")) dir = ow === "yes" || ow === "1" || rt ? 1 : ow === "-1" ? -1 : 0;
+            const ns = (e.nodes || []).filter(n => pos.has(n));
+            for (let k = 1; k < ns.length; k++) {
+                const a = nid(ns[k - 1]), b = nid(ns[k]), d = dist(lat[a], lng[a], lat[b], lng[b]);
+                if (dir >= 0) adj[a].push(b, d);
+                if (dir <= 0) adj[b].push(a, d);
+            }
+        }
+        const cell = .002, grid = new Map;
+        for (let i = 0; i < lat.length; i++) {
+            const key = Math.floor(lat[i] / cell) + ":" + Math.floor(lng[i] / cell);
+            if (!grid.has(key)) grid.set(key, []);
+            grid.get(key).push(i);
+        }
+        return {
+            lat: lat,
+            lng: lng,
+            adj: adj,
+            grid: grid,
+            cell: cell,
+            n: lat.length
+        };
+    }
+    function nearestNode(g, la, ln, maxM) {
+        const cy = Math.floor(la / g.cell), cx = Math.floor(ln / g.cell);
+        let best = -1, bd = Infinity;
+        for (let r = 0; r <= 3; r++) {
+            for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
+                if (Math.max(Math.abs(y - cy), Math.abs(x - cx)) !== r) continue;
+                for (const i of g.grid.get(y + ":" + x) || []) {
+                    const d = dist(la, ln, g.lat[i], g.lng[i]);
+                    if (d < bd) {
+                        bd = d;
+                        best = i;
+                    }
+                }
+            }
+            if (best >= 0 && bd < r * g.cell * 1e5) break;
+        }
+        return best >= 0 && bd <= (maxM || 300) ? {
+            i: best,
+            d: bd
+        } : null;
+    }
+    function roadDistances(g, la, ln, maxM) {
+        const s = nearestNode(g, la, ln);
+        const D = new Float64Array(g.n).fill(Infinity);
+        if (!s) return {
+            D: D,
+            off: null
+        };
+        D[s.i] = s.d;
+        const H = [ [ s.d, s.i ] ];
+        const push = x => {
+            H.push(x);
+            let i = H.length - 1;
+            while (i) {
+                const p = i - 1 >> 1;
+                if (H[p][0] <= H[i][0]) break;
+                [H[p], H[i]] = [ H[i], H[p] ];
+                i = p;
+            }
+        };
+        const pop = () => {
+            const top = H[0], last = H.pop();
+            if (H.length) {
+                H[0] = last;
+                let i = 0;
+                for (;;) {
+                    const l = 2 * i + 1, r = l + 1;
+                    let m = i;
+                    if (l < H.length && H[l][0] < H[m][0]) m = l;
+                    if (r < H.length && H[r][0] < H[m][0]) m = r;
+                    if (m === i) break;
+                    [H[m], H[i]] = [ H[i], H[m] ];
+                    i = m;
+                }
+            }
+            return top;
+        };
+        while (H.length) {
+            const [d, u] = pop();
+            if (d > D[u]) continue;
+            if (maxM && d > maxM) break;
+            const a = g.adj[u];
+            for (let k = 0; k < a.length; k += 2) {
+                const v = a[k], nd = d + a[k + 1];
+                if (nd < D[v]) {
+                    D[v] = nd;
+                    push([ nd, v ]);
+                }
+            }
+        }
+        return {
+            D: D,
+            off: s.d
+        };
+    }
+    function stopRoadDist(g, R, s) {
+        if (s.lat == null) return null;
+        const t = nearestNode(g, s.lat, s.lng);
+        if (!t) return null;
+        const d = R.D[t.i];
+        return isFinite(d) ? d + t.d : null;
+    }
+    function intercept(route, state, nowMin, dists, mode, bufferMin) {
+        const kmh = MODES[mode].kmh, buf = bufferMin == null ? 2 : bufferMin, moving = state.black != null;
+        let best = null;
+        for (let i = 0; i < route.stops.length; i++) {
+            const s = state.stops[i];
+            if (s.past || s.off || dists[i] == null) continue;
+            const arrive = nowMin + dists[i] / 1e3 / kmh * 60;
+            if (arrive + buf > s.t) continue;
+            const c = {
+                i: i,
+                arrive: arrive,
+                truck: s.t,
+                early: s.t - arrive,
+                meters: dists[i],
+                moving: moving
+            };
+            if (moving) return c;
+            if (!best || c.meters < best.meters) best = c;
+        }
+        return best;
+    }
     function earliestNext(routes, weekday, garbageDays) {
         let best = null;
         for (const r of routes) {
@@ -1155,7 +1345,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
         nextRun: nextRun,
         dist: dist,
         navUrls: navUrls,
-        earliestNext: earliestNext
+        earliestNext: earliestNext,
+        MODES: MODES,
+        buildGraph: buildGraph,
+        nearestNode: nearestNode,
+        roadDistances: roadDistances,
+        stopRoadDist: stopRoadDist,
+        intercept: intercept
     };
     if (typeof module !== "undefined") module.exports = api; else root.TL = api;
 })(this);
@@ -1257,6 +1453,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
         },
         centerLabel: "左營區（示範中心）",
         legendOpen: false,
+        chk: new Set,
+        chkOnly: false,
+        tmode: "walk",
         originKind: null,
         navFirst: store.get("nav:first") === "near" ? "near" : "black"
     };
@@ -1392,6 +1591,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         for (const rt of DATA.routes) {
             if (sel && rt.id !== sel) continue;
             if (cmp && !cmp.list.some(x => x.id === rt.id)) continue;
+            if (st.chkOnly && !st.chk.has(rt.id) && !sel && !cmp) continue;
             const pts = rt.stops.map((s, i) => ({
                 s: s,
                 i: i
@@ -1468,6 +1668,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
                 }
                 const c0 = colorOf(B.i), far = c0 === null && !sel, c = c0 === null ? SELFAR : c0, inC = inside[k - 1] || inside[k];
                 if (state.recycleToday) recGlow(ll, inC);
+                if (!sel && st.chk.has(rt.id)) L.polyline(ll, {
+                    color: "#111",
+                    weight: 11,
+                    opacity: inC ? .45 : .2,
+                    interactive: false
+                }).addTo(routeLayer);
                 const line = L.polyline(ll, {
                     color: far ? pa.gray : c,
                     weight: far ? 2 : sel ? 7 : 5,
@@ -1602,6 +1808,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         parts.push(`圈內 <b>${items.length}</b> 條還沒收完`);
         if (doneIn) parts.push(`${doneIn} 條已收完`);
         if (noRun) parts.push(`${noRun} 條今天沒有收`);
+        if (st.chkOnly) parts.unshift(`只看勾選的 ${st.chk.size} 條`);
         if (st.recOnly) parts.unshift("♻ 只看回收"), noRec && parts.push(`${noRec} 條今天沒收回收`);
         $("status").innerHTML = parts.join("・");
         drawDecks();
@@ -1678,7 +1885,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
         box.className = "pop";
         const kinds = state.recycleToday ? "今天：一般垃圾＋資源回收" : "今天：一般垃圾";
         const rec = rt.recycle_days.length ? `回收日：週${rt.recycle_days.map(d => WDN[d]).join("、")}` : "";
-        let html = `<h3>${routeName(rt)}</h3><div class="tags"><span class="tag">${kinds}</span>${rec ? `<span class="tag">${rec}</span>` : ""}</div>`;
+        const on = st.chk.has(rt.id);
+        let html = `<h3>${routeName(rt)}<button type="button" class="chkb" data-chk aria-pressed="${on}" aria-label="勾選這條路線"><i>${on ? "✓" : ""}</i>勾選</button></h3><div class="tags"><span class="tag">${kinds}</span>${rec ? `<span class="tag">${rec}</span>` : ""}</div>`;
         if (state.hint) html += `<div class="hint">${state.hint}</div>`;
         const nPast = state.stops.filter(x => x.past && !x.off).length;
         if (nPast) html += `<button type="button" class="pastbtn" data-past>已過 ${nPast} 站 ▾</button>`;
@@ -1703,6 +1911,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
             html += `<div class="nav">\n      <div class="navfirst"><span class="lab">沿路追車第一站</span><button type="button" data-first="black" aria-pressed="${nav.firstKind === "black"}">垃圾車現在那站</button><button type="button" data-first="near" aria-pressed="${nav.firstKind === "near"}" ${nav.canNear ? "" : "disabled"}>離我最近</button></div>\n      ${nav.canNear ? "" : "<small>要先定位或設好你的位置，才能選「離我最近」。</small>"}\n      <a href="${nav.wait.url}" target="_blank" rel="noopener">去等車：${esc(nav.wait.stops[0].s.name)}（${nav.wait.stops[0].s.start}）</a>\n      <a class="alt" href="${nav.chase.url}" target="_blank" rel="noopener">沿路追車：經過 ${nav.chase.stops.length - 1} 站到終點</a>\n      <details class="chasebox"><summary>追車經過哪些站、從哪裡出發 ▾</summary><small>${nav.chase.stops.map(x => x.s.start + " " + esc(x.s.name)).join(" → ")}</small><br><small>導航開在 Google 地圖，${fromTxt}；地圖軟體裡看不到清運時間。</small></details></div>`;
         }
         box.innerHTML = html;
+        box.querySelector("[data-chk]").onclick = () => {
+            toggleChk(rt.id);
+            openRoute(it, latlng);
+        };
         box.querySelectorAll("[data-first]").forEach(b => b.onclick = () => {
             if (b.disabled) return;
             st.navFirst = b.dataset.first;
@@ -1911,6 +2123,46 @@ svg.leaflet-image-layer.leaflet-interactive path {
         if (open) $("drawerX").focus();
     }
     $("topToggle").onclick = () => drawer($("drawer").hidden);
+    function chkSync() {
+        const b = $("chkOnly");
+        b.setAttribute("aria-pressed", st.chkOnly);
+        b.querySelector("small").textContent = st.chkOnly ? `已開・${st.chk.size}` : `勾選 ${st.chk.size}`;
+        b.setAttribute("aria-label", `僅顯示勾選路線（目前${st.chkOnly ? "開" : "關"}，已勾 ${st.chk.size} 條）`);
+    }
+    function chkRefresh() {
+        chkSync();
+        draw();
+        if (!$("reco").hidden) openReco();
+    }
+    function toggleChk(id) {
+        const add = !st.chk.has(id);
+        if (add) st.chk.add(id); else st.chk.delete(id);
+        msg("");
+        if (add) flash(`已勾選，共 ${st.chk.size} 條。按右上「僅顯示」只看勾選的；關掉網頁就會清掉。`, 4e3);
+        if (st.chkOnly && !st.chk.size) {
+            st.chkOnly = false;
+            flash("沒有勾選的路線了，恢復顯示全部。", 3e3);
+        }
+        chkRefresh();
+    }
+    $("chkOnly").onclick = () => {
+        if (!st.chkOnly && !st.chk.size) {
+            flash("還沒勾選路線，先點開路線打勾。", 3e3);
+            return;
+        }
+        st.chkOnly = !st.chkOnly;
+        msg("");
+        chkRefresh();
+        if (st.chkOnly && !st.sel && !st.cmp) {
+            const ll = [];
+            for (const rt of DATA.routes) if (st.chk.has(rt.id)) for (const s of rt.stops) if (s.lat != null) ll.push([ s.lat, s.lng ]);
+            if (ll.length) map.fitBounds(L.latLngBounds(ll), {
+                paddingTopLeft: [ 40, 150 ],
+                paddingBottomRight: [ 70, 80 ],
+                maxZoom: 17
+            });
+        }
+    };
     $("recBtn").onclick = () => {
         st.recOnly = !st.recOnly;
         $("recBtn").setAttribute("aria-pressed", st.recOnly);
@@ -2175,6 +2427,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         const {wd: wd, min: min} = nowParts(), groups = new Map;
         for (const rt of DATA.routes) {
             if (!runsOn(rt, wd)) continue;
+            if (st.chkOnly && !st.chk.has(rt.id)) continue;
             const near = nearestStop(rt);
             if (!near || near.d > st.radiusKm * 1e3) continue;
             if (st.mode === "chase") {
@@ -2240,7 +2493,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             return;
         }
         const {wd: wd} = nowParts(), G = recoList(), chase = st.mode === "chase";
-        let h = `<div class="rhd"><b>${chase ? "追車：現在還沒收完的" : "推薦路線・週" + WDN[wd]}</b><span class="lab">每段挑最近 3 條，照時間排</span>${foldBtn("reco")}<button type="button" class="rx" data-rx aria-label="關閉列表">×</button></div>\n  <div class="pos"><span>📍 你的位置：${esc(st.centerLabel)}</span><button type="button" data-pos>換位置</button></div>`;
+        let h = `<div class="rhd"><b>${chase ? "追車：現在還沒收完的" : "推薦路線・週" + WDN[wd]}</b><span class="lab">${st.chkOnly ? `只列你勾選的 ${st.chk.size} 條` : "每段挑最近 3 條，照時間排"}</span>${foldBtn("reco")}<button type="button" class="rx" data-rx aria-label="關閉列表">×</button></div>\n  <div class="pos"><span>📍 你的位置：${esc(st.centerLabel)}</span><button type="button" data-pos>換位置</button></div>`;
         if (!chase) h += `<div class="wdrow" role="group" aria-label="星期">${[ 1, 2, 3, 4, 5, 6, 7 ].map(d => `<button type="button" data-rwd="${d}" aria-pressed="${d === wd}" aria-label="星期${WDN[d]}">${WDN[d]}</button>`).join("")}</div>`;
         if (!G.length) h += `<div class="foot2">${chase ? `你附近 ${st.radiusKm} 公里內，現在沒有還沒收完的路線。` : `你附近 ${st.radiusKm} 公里內，這天沒有垃圾車。`}可以到左上 ☰ 設定把半徑調大。</div>${chase ? '<button type="button" class="big2" data-toroute>改用推薦路線看別的時間</button>' : ""}`;
         for (const x of G) {
@@ -2519,7 +2772,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             } : null,
             first: st.navFirst
         });
-        box.innerHTML = selHead(`‹ ${st.cmpBack ? "回比較" : "換路線"}`) + `<div class="cd${missed ? " miss" : ""}">${cd}</div><div class="sub">整條 ${rt.stops[0].start}–${rt.stops[last].start}・週${WDN[wd]}${state.recycleToday ? "・♻ 今天有收資源回收" : ""}</div>${rows}${miss}` + (nav ? `<div class="nav"><a href="${nav.wait.url}" target="_blank" rel="noopener">🧭 導航去你這站等</a><a class="alt" href="${nav.chase.url}" target="_blank" rel="noopener">🧭 導航沿路追車</a></div>` : "");
+        box.innerHTML = selHead(`‹ ${st.cmpBack ? "回比較" : "換路線"}`) + `<div class="cd${missed ? " miss" : ""}">${cd}</div><div class="sub">整條 ${rt.stops[0].start}–${rt.stops[last].start}・週${WDN[wd]}${state.recycleToday ? "・♻ 今天有收資源回收" : ""}</div>${st.mode === "chase" ? icpHtml(rt, state, min) : ""}${rows}${miss}` + (nav ? `<div class="nav"><a href="${nav.wait.url}" target="_blank" rel="noopener">🧭 導航去你這站等</a><a class="alt" href="${nav.chase.url}" target="_blank" rel="noopener">🧭 導航沿路追車</a></div>` : "");
         box.hidden = false;
         box.querySelector("[data-back]").onclick = navBack;
         const sm = box.querySelector("[data-same]");
@@ -2533,7 +2786,140 @@ svg.leaflet-image-layer.leaflet-interactive path {
             fitSel();
         };
         box.querySelectorAll("[data-other]").forEach(b => b.onclick = () => selectRoute(b.dataset.other, +b.dataset.my));
+        box.querySelectorAll("[data-tmode]").forEach(b => b.onclick = () => {
+            st.tmode = b.dataset.tmode;
+            renderSel(it);
+        });
+        box.querySelectorAll("[data-icp]").forEach(b => b.onclick = () => {
+            st.selMy = +b.dataset.icp;
+            draw();
+            fitSel();
+        });
     }
+    const NET = {
+        raw: new Map,
+        loading: new Map,
+        err: new Set,
+        size: new Map,
+        g: new Map,
+        dcache: new Map
+    };
+    function districtBoxes() {
+        if (NET.boxes) return NET.boxes;
+        const m = new Map;
+        for (const rt of DATA.routes) for (const s of rt.stops) {
+            if (s.lat == null) continue;
+            const b = m.get(rt.district) || [ 90, 180, -90, -180 ];
+            b[0] = Math.min(b[0], s.lat);
+            b[1] = Math.min(b[1], s.lng);
+            b[2] = Math.max(b[2], s.lat);
+            b[3] = Math.max(b[3], s.lng);
+            m.set(rt.district, b);
+        }
+        for (const b of m.values()) {
+            b[0] -= .01;
+            b[1] -= .01;
+            b[2] += .01;
+            b[3] += .01;
+        }
+        return NET.boxes = m;
+    }
+    function districtsNear() {
+        const R = st.radiusKm * 1e3 / 111e3, c = st.center, out = [];
+        for (const [d, b] of districtBoxes()) if (c.lat >= b[0] - R && c.lat <= b[2] + R && c.lng >= b[1] - R / Math.cos(c.lat * Math.PI / 180) && c.lng <= b[3] + R / Math.cos(c.lat * Math.PI / 180)) out.push(d);
+        return out.sort();
+    }
+    async function loadNet(d) {
+        if (NET.raw.has(d) || NET.loading.has(d)) return NET.loading.get(d);
+        const bb = districtBoxes().get(d).map(v => v.toFixed(3)).join(",");
+        const q = `[out:json][timeout:90];way["highway"](${bb});out body qt;>;out skel qt;`;
+        const pr = (async () => {
+            try {
+                const r = await fetch("https://overpass-api.de/api/interpreter", {
+                    method: "POST",
+                    body: "data=" + encodeURIComponent(q),
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    }
+                });
+                if (!r.ok) throw new Error(r.status);
+                const txt = await r.text();
+                NET.size.set(d, txt.length);
+                NET.raw.set(d, JSON.parse(txt).elements);
+                NET.err.delete(d);
+            } catch (e) {
+                NET.err.add(d);
+            } finally {
+                NET.loading.delete(d);
+            }
+        })();
+        NET.loading.set(d, pr);
+        return pr;
+    }
+    function netGraph(ds, mode) {
+        const key = ds.join("+") + "|" + mode;
+        if (!NET.g.has(key)) {
+            const els = ds.flatMap(d => NET.raw.get(d));
+            NET.g.set(key, TL.buildGraph(els, mode));
+        }
+        return NET.g.get(key);
+    }
+    function icpDists(rt, ds, mode) {
+        const key = [ ds.join("+"), mode, st.center.lat.toFixed(5), st.center.lng.toFixed(5), st.radiusKm ].join("|");
+        let R = NET.dcache.get(key);
+        const g = netGraph(ds, mode);
+        if (!R) {
+            R = TL.roadDistances(g, st.center.lat, st.center.lng, st.radiusKm * 1e3 * 1.5 + 1e3);
+            NET.dcache.clear();
+            NET.dcache.set(key, R);
+        }
+        return {
+            dists: rt.stops.map(s => TL.stopRoadDist(g, R, s)),
+            off: R.off
+        };
+    }
+    function icpHtml(rt, state, min) {
+        const tm = Object.entries(TL.MODES).map(([k, m]) => `<button type="button" data-tmode="${k}" aria-pressed="${st.tmode === k}">${m.name}</button>`).join("");
+        const wrap = x => `<div class="icp"><div class="tmrow" role="group" aria-label="交通工具">${tm}</div><div class="icpres">${x}</div></div>`;
+        if (!hasPos()) return wrap("要先設你的位置，才能用道路路程推算你趕得上哪一站。");
+        const ds = districtsNear();
+        if (!ds.length) return wrap("你的位置不在有資料的區，沒辦法推算。");
+        const miss = ds.filter(d => !NET.raw.has(d));
+        if (miss.some(d => NET.err.has(d)) && !miss.some(d => NET.loading.has(d))) return wrap(`道路資料下載失敗（可能是網路不穩），所以還沒辦法推算你趕得上哪一站。<button type="button" class="retry" data-netretry>再下載一次</button>`);
+        if (miss.length) {
+            Promise.all(miss.map(loadNet)).then(() => {
+                if (st.sel === rt.id && st.mode === "chase") draw();
+            });
+            return wrap(`正在下載${esc(ds.join("、"))}的道路資料（第一次要等一下）…`);
+        }
+        const M = TL.MODES[st.tmode], {dists: dists, off: off} = icpDists(rt, ds, st.tmode);
+        const mb = (ds.reduce((a, d) => a + (NET.size.get(d) || 0), 0) / 1048576).toFixed(1);
+        const note = `<small>照道路路程算，到站多留 2 分鐘；車的時間照表定時刻，不是即時位置。已下載${esc(ds.join("、"))}道路資料 ${mb} MB。</small>`;
+        if (off == null) return wrap(`你設的位置附近 300 公尺內找不到道路，沒辦法推算。` + note);
+        const r = TL.intercept(rt, state, min, dists, st.tmode, 2);
+        if (!r) return wrap(`<b>${M.name}趕不上這台車接下來的站。</b>可以換交通工具，或看別台。` + note);
+        const s = rt.stops[r.i], ll = +s.lat.toFixed(6) + "," + +s.lng.toFixed(6);
+        const tmG = {
+            walk: "walking",
+            bike: "bicycling",
+            moto: "two-wheeler"
+        }[st.tmode];
+        const org = st.originKind === "addr" ? "&origin=" + +st.center.lat.toFixed(6) + "," + +st.center.lng.toFixed(6) : "";
+        const url = `https://www.google.com/maps/dir/?api=1${org}&destination=${ll}&travelmode=${tmG}`;
+        const dm = r.meters < 1e3 ? Math.round(r.meters / 10) * 10 + " 公尺" : (r.meters / 1e3).toFixed(1) + " 公里";
+        const hm = m => {
+            m = Math.round(m);
+            return m < 60 ? `${m} 分` : `${Math.floor(m / 60)} 小時${m % 60 ? ` ${m % 60} 分` : ""}`;
+        };
+        const why = r.moving ? "" : "車還沒出發，挑趕得上的站裡離你最近的。";
+        const same = r.i === st.selMy;
+        return wrap(`<b>推算：${M.name}去「${esc(s.name)}」${same ? "（就是你這站）" : ""}</b><br>${why}路程 ${dm}，你約 <b>${TL.fmt(r.arrive)}</b> 到，車預計 <b>${TL.fmt(r.truck)}</b> 到，${r.early <= 15 ? `你提早 ${hm(r.early)}` : `你到了要等約 ${hm(r.early)}`}。` + (same ? "" : `<div class="go"><button type="button" data-icp="${r.i}">改成等這站</button><a href="${url}" target="_blank" rel="noopener">🧭 導航去這站</a></div>`) + note);
+    }
+    document.addEventListener("click", e => {
+        if (!e.target.closest("#selCard [data-netretry]")) return;
+        NET.err.clear();
+        draw();
+    });
     var railKey = "", railCnt = null;
     function paintCmpRail(bar, rail) {
         const {wd: wd} = nowParts(), [lo, hi] = cmpRange(), rs = st.cmp.list.map(x => DATA.routes.find(r => r.id === x.id)), h = Math.round(rail.getBoundingClientRect().height) || 500, step = 10 / (hi - lo) * h;
@@ -2555,9 +2941,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
         $("tbar").setAttribute("aria-valuetext", `星期${WDN[st.wd]} ${st.hm}，${tx}`);
     }
     function railCounts() {
-        const {wd: wd} = nowParts(), R = st.radiusKm * 1e3, key = [ st.center.lat, st.center.lng, wd, R, !!st.recOnly ].join("|");
+        const {wd: wd} = nowParts(), R = st.radiusKm * 1e3, key = [ st.center.lat, st.center.lng, wd, R, !!st.recOnly, st.chkOnly ? [ ...st.chk ].join(",") : "" ].join("|");
         if (key === railKey) return railCnt;
-        const rs = DATA.routes.filter(rt => rt.stops.some(s => s.lat != null && TL.dist(st.center.lat, st.center.lng, s.lat, s.lng) <= R));
+        const rs = DATA.routes.filter(rt => (!st.chkOnly || st.chk.has(rt.id)) && rt.stops.some(s => s.lat != null && TL.dist(st.center.lat, st.center.lng, s.lat, s.lng) <= R));
         const cnt = [];
         for (let m = 0; m < 1440; m += 10) {
             let n = 0;
