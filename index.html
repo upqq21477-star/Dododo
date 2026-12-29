@@ -258,6 +258,10 @@ body{background:var(--ground);color:var(--ink);font-family:var(--font);font-size
 .youic b{position:absolute;top:20px;left:0;transform:translateX(-50%);background:#1463ff;color:#fff;border:2px solid #fff;border-radius:10px;padding:2px 9px;font:700 14px var(--font);white-space:nowrap;box-shadow:0 1px 5px rgba(0,0,0,.4)}
 @keyframes youp{from{transform:scale(1);opacity:.45}to{transform:scale(3.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){.youic u{animation:none;transform:scale(2.2);opacity:.25}}
+.edot{position:relative;display:block;width:0;height:0}
+.edot i{position:absolute;left:-10px;top:-10px;width:20px;height:20px;box-sizing:border-box;border-radius:50%;background:#000;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.edot b{position:absolute;left:13px;top:0;transform:translateY(-50%);background:#fff;color:#111;border:1px solid #333;border-radius:7px;padding:1px 6px;font:700 12px/1.3 var(--font);white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.livetr.subst b{position:absolute;left:100%;top:4px;margin-left:3px;background:#fff;color:#111;border:2px solid #000;border-radius:8px;padding:2px 7px;font:700 13px/1.25 var(--font);white-space:nowrap}
 .meic{transform:translate(-14px,-38px);display:inline-block;background:#111;border:2px solid #fff;border-radius:10px;padding:3px 8px;font:700 13px var(--font);color:#fff;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 body.selon .tbar{bottom:calc(40vh + 12px)}
 body.selon .statuspill{display:none}
@@ -1433,6 +1437,25 @@ svg.leaflet-image-layer.leaflet-interactive path {
         }
         return best;
     }
+    const SUB = {
+        m: 60,
+        early: 4,
+        late: 10,
+        off: 120
+    };
+    function subHit(route, fix, min) {
+        const ts = stopTimes(route);
+        let best = null;
+        route.stops.forEach((s, i) => {
+            if (s.lat == null || min < ts[i] - SUB.early || min > ts[i] + Math.max(0, toMin(s.end || s.start) - toMin(s.start)) + SUB.late) return;
+            const d = dist(fix.lat, fix.lng, s.lat, s.lng);
+            if (d <= SUB.m && (!best || d < best.d)) best = {
+                i: i,
+                d: d
+            };
+        });
+        return best;
+    }
     function liveLoose(route, fix, min) {
         const pts = route.stops.map((s, i) => ({
             s: s,
@@ -1479,6 +1502,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
         onLeg: onLeg,
         liveMatch: liveMatch,
         liveLoose: liveLoose,
+        subHit: subHit,
+        SUB: SUB,
         liveState: liveState,
         toMin: toMin,
         fmt: fmt,
@@ -1555,7 +1580,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const WDN = [ "", "一", "二", "三", "四", "五", "六", "日" ];
     const DATA_UPDATED = DATA.fetched ? Object.entries(DATA.fetched).map(([d, t]) => d + " " + t).join("、") : (DATA.converted_at || "").slice(0, 10);
     const $ = id => document.getElementById(id);
-    const KEEP = /^(lm2?:|road:)/, MEM = new Map;
+    const KEEP = /^(lm2?:|road:|live:day)/, MEM = new Map;
     const store = {
         get(k) {
             if (!KEEP.test(k)) return MEM.has(k) ? MEM.get(k) : null;
@@ -1630,7 +1655,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         if (!st.cmp && !st.sel) return;
         if (map.getZoom() < 15) return;
         const used = [], hit = b => used.some(u => b.x < u.x + u.w && u.x < b.x + b.w && b.y < u.y + u.h && u.y < b.y + b.h);
-        document.querySelectorAll(".cmpic,.meic,.truckic,.livetr,.youic b").forEach(e => {
+        document.querySelectorAll(".cmpic,.meic,.truckic,.livetr,.youic b,.edot b").forEach(e => {
             const r = e.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect();
             used.push({
                 x: r.left - m.left - 2,
@@ -1719,8 +1744,91 @@ svg.leaflet-image-layer.leaflet-interactive path {
         dirty: true
     };
     const FRESH = 180, OLD = 600;
+    const BOX = (p => [ Math.min(...p.map(s => s.lat)) - .002, Math.max(...p.map(s => s.lat)) + .002, Math.min(...p.map(s => s.lng)) - .002, Math.max(...p.map(s => s.lng)) + .002 ])(DATA.routes.flatMap(r => r.stops.filter(s => s.lat != null)));
     const PLATES = new Set(DATA.routes.filter(r => r.plate).map(r => r.area));
     const liveWant = () => st.tm === "now" && PLATES.size > 0;
+    const DAY = {
+        d: "",
+        seen: {},
+        hits: {}
+    };
+    function dayLoad() {
+        const d = new Date(clock() + 288e5).toISOString().slice(0, 10);
+        if (DAY.d === d) return;
+        const o = store.get("live:day");
+        Object.assign(DAY, o && o.d === d && o.seen && o.hits ? o : {
+            d: d,
+            seen: {},
+            hits: {}
+        });
+    }
+    const atMin = f => (f.ts + 288e5) / 6e4 % 1440;
+    function subRecord() {
+        if (!liveWant()) return;
+        dayLoad();
+        LIVE.dirty = true;
+        const {wd: wd} = nowParts(), M = liveMatches(), busy = new Set;
+        for (const [car, m] of M) if (!m.loose) busy.add(car);
+        const free = [ ...LIVE.fix.values() ].filter(f => !busy.has(f.car) && ageOf(f) <= FRESH && f.lat > BOX[0] && f.lat < BOX[1] && f.lng > BOX[2] && f.lng < BOX[3]);
+        for (const rt of DATA.routes) {
+            if (!rt.plate || !runsOn(rt, wd)) continue;
+            const me = LIVE.fix.get(rt.area);
+            for (const f of me && ageOf(me) <= FRESH && !free.includes(me) ? free.concat([ me ]) : free) {
+                const h = TL.subHit(rt, f, atMin(f));
+                if (!h) continue;
+                const a = DAY.hits[rt.id] = DAY.hits[rt.id] || {}, b = a[f.car] = a[f.car] || {
+                    n: [],
+                    ts: 0
+                };
+                if (!b.n.includes(h.i)) b.n.push(h.i);
+                b.ts = f.ts;
+                if (f.car === rt.area) DAY.seen[rt.id] = f.ts;
+            }
+        }
+        store.set("live:day", DAY);
+        LIVE.dirty = true;
+    }
+    function subFind(M, wd) {
+        const out = new Map, all = [];
+        dayLoad();
+        for (const rt of DATA.routes) {
+            const h = DAY.hits[rt.id], own = M.get(rt.area);
+            if (!h || !runsOn(rt, wd)) continue;
+            const mine = own && own.id === rt.id, on = h[rt.area] ? h[rt.area].n.length : 0;
+            for (const car in h) {
+                if (car === rt.area || mine && h[car].n.length < on + 2) continue;
+                const f = LIVE.fix.get(car), o = M.get(car);
+                if (!f || ageOf(f) > FRESH || o && !o.loose || f.ts - h[car].ts > 15e5) continue;
+                loadRoad(rt, roadPts(rt));
+                const m = TL.liveMatch(rt, ROADS[rt.id], f, atMin(f), LIVE.prog.get(car + "|" + rt.id), TL.SUB.off);
+                if (!m || Math.abs(m.delay) > 15) continue;
+                all.push({
+                    rt: rt,
+                    car: car,
+                    m: m,
+                    f: f,
+                    n: h[car].n.length
+                });
+            }
+        }
+        all.sort((a, b) => b.n - a.n || a.m.score - b.m.score);
+        const used = new Set;
+        for (const x of all) {
+            if (used.has(x.car) || out.has(x.rt.id)) continue;
+            used.add(x.car);
+            x.m.fix = x.f;
+            x.m.own = x.rt.area;
+            x.m.sub = {
+                car: x.car,
+                n: x.n,
+                seen: DAY.seen[x.rt.id] || 0
+            };
+            LIVE.prog.set(x.car + "|" + x.rt.id, x.m);
+            out.set(x.rt.id, x.m);
+        }
+        return out;
+    }
+    const subName = u => u.n < 2 ? "可能代跑" : u.seen ? "換車" : "代跑";
     const ageOf = f => Math.max(0, (clock() - f.ts) / 1e3);
     const ageTxt = s => s < 60 ? Math.round(s) + " 秒前" : Math.floor(s / 60) + " 分前";
     const hms = ms => new Date(ms + 288e5).toISOString().slice(11, 19);
@@ -1753,12 +1861,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
                 if (!best.loose) LIVE.prog.set(car, best);
             }
         }
+        LIVE.sub = subFind(LIVE.match, wd);
         return LIVE.match;
     }
     function stateFor(rt, min, wd) {
         const s = TL.routeState(rt, min, wd, DATA.garbage_days);
         if (!liveWant() || !s.runsToday || !rt.plate) return s;
-        const m = liveMatches().get(rt.area);
+        const m = liveMatches().get(rt.area), u = LIVE.sub && LIVE.sub.get(rt.id);
+        if (u) return TL.liveState(s, u, min);
         if (m && m.id === rt.id) return TL.liveState(s, m, min);
         const f = LIVE.fix.get(rt.area), fresh = f && ageOf(f) <= FRESH;
         if (m) {
@@ -1798,6 +1908,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             LIVE.okAt = clock();
             LIVE.fails = 0;
             LIVE.why = "";
+            subRecord();
         } catch (e) {
             LIVE.fails++;
             const m = e && e.message || "";
@@ -1862,12 +1973,36 @@ svg.leaflet-image-layer.leaflet-interactive path {
         });
         mk.addTo(routeLayer);
     }
+    function estDot(ll, onTap) {
+        const mk = L.marker(ll, {
+            icon: L.divIcon({
+                className: "",
+                html: `<span class="edot"><i></i><b>推估</b></span>`,
+                iconSize: [ 0, 0 ]
+            }),
+            interactive: !!onTap,
+            keyboard: false,
+            zIndexOffset: 700
+        });
+        if (onTap) mk.on("click", e => {
+            L.DomEvent.stopPropagation(e);
+            onTap(e);
+        });
+        mk.addTo(routeLayer);
+    }
     function drawTrucks(items) {
         if (!liveWant()) return;
-        const M = liveMatches(), sel = st.sel && DATA.routes.find(r => r.id === st.sel);
+        const M = liveMatches(), sel = st.sel && DATA.routes.find(r => r.id === st.sel), subs = new Set;
+        for (const it of items) {
+            const lv = it.state.live;
+            if (!lv || !lv.sub) continue;
+            subs.add(lv.sub.car).add(it.rt.area);
+            const k = st.cmp ? st.cmp.list.findIndex(x => x.id === it.rt.id) : -1;
+            truckMark(lv.fix, "subst", (it.state.recycleToday && k < 0 ? TRUCKR : TRUCK) + (k < 0 ? "" : `<i style="background:${CMPC[k]}">${k + 1}</i>`) + `<b>${subName(lv.sub)} ${esc(lv.sub.car)}</b>`, st.sel || st.cmp ? null : e => openRoute(it, e.latlng));
+        }
         for (const car of PLATES) {
             const f = LIVE.fix.get(car);
-            if (!f || ageOf(f) > OLD) continue;
+            if (!f || ageOf(f) > OLD || subs.has(car) && !(M.get(car) && items.some(x => x.rt.id === M.get(car).id))) continue;
             if (sel && sel.area !== car) continue;
             const m = M.get(car), it = m && items.find(x => x.rt.id === m.id);
             if (st.cmp) {
@@ -1888,6 +2023,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     function liveLine(state) {
         if (!liveWant()) return "";
         if (state.live && state.live.loose) return `<div class="lvline"><b class="lvon">即時位置</b>・<span data-livets="${state.live.fix.ts}">${ageTxt(ageOf(state.live.fix))}</span>・車不在畫的路線上，下一站照時刻表推估（黑虛線是直線，不是它走的路）</div>`;
+        if (state.live && state.live.sub) {
+            const u = state.live.sub, own = esc(state.live.own || "");
+            return `<div class="lvline"><b class="lvon">${subName(u)}：${esc(u.car)}</b>・<span data-livets="${state.live.fix.ts}">${ageTxt(ageOf(state.live.fix))}</span>・${lateTxt(state.live.delay)}<br>原車 ${own} ${u.seen ? `${hms(u.seen).slice(0, 5)} 還在這條，之後換這台接` : (f => f && ageOf(f) <= FRESH ? "現在在別的地方" : "現在沒有回報位置")(LIVE.fix.get(state.live.own))}；這台照時刻到過這條的 ${u.n} 站${u.n < 2 ? "，再對到一站才確定" : ""}。</div>`;
+        }
         if (state.live) return `<div class="lvline"><b class="lvon">即時位置</b>・<span data-livets="${state.live.fix.ts}">${ageTxt(ageOf(state.live.fix))}</span>・${lateTxt(state.live.delay)}</div>`;
         return state.est ? `<div class="lvline"><b class="lvoff">時刻表推估，不是即時</b>：${state.est}</div>` : "";
     }
@@ -2135,6 +2274,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
                     return;
                 }
                 const isB = x.i === state.black, c0 = colorOf(x.i), far = c0 === null && !sel, c = c0 === null ? SELFAR : c0;
+                if (isB && !lv && state.est) {
+                    estDot([ x.s.lat, x.s.lng ], sel ? null : e => openRoute(it, e.latlng));
+                    return;
+                }
                 if (sel && isB && !lv) {
                     L.marker([ x.s.lat, x.s.lng ], {
                         icon: L.divIcon({
