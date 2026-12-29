@@ -1753,6 +1753,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const liveWant = () => st.tm === "now" && PLATES.size > 0;
     const DAY = {
         d: "",
+        since: 0,
+        last: {},
         seen: {},
         hits: {}
     };
@@ -1762,9 +1764,45 @@ svg.leaflet-image-layer.leaflet-interactive path {
         const o = store.get("live:day");
         Object.assign(DAY, o && o.d === d && o.seen && o.hits ? o : {
             d: d,
+            since: 0,
+            last: {},
             seen: {},
             hits: {}
         });
+        DAY.last = DAY.last || {};
+    }
+    function lastRecord() {
+        dayLoad();
+        if (!DAY.since) DAY.since = clock();
+        for (const c of PLATES) {
+            const f = LIVE.fix.get(c), o = DAY.last[c];
+            if (f && f.ts <= clock() + 12e4 && new Date(f.ts + 288e5).toISOString().slice(0, 10) === DAY.d && (!o || f.ts > o.ts)) DAY.last[c] = {
+                ts: f.ts,
+                loc: f.loc,
+                lat: f.lat,
+                lng: f.lng
+            };
+        }
+        store.set("live:day", DAY);
+    }
+    function lastLine(car) {
+        if (!DAY.since || !PLATES.has(car)) return "";
+        const f = LIVE.fix.get(car), o = DAY.last[car];
+        if (f && ageOf(f) <= FRESH) return "";
+        if (!o) return `<div class="lvline">你今天開著地圖時（${hms(DAY.since).slice(0, 5)} 起），還沒看到 ${esc(car)} 回報位置</div>`;
+        let at = String(o.loc || "").replace(/高雄市/g, "").replace(/^\s*\S{1,4}[區里]\s+/, "").trim();
+        if (!at) {
+            let b = null;
+            for (const r of DATA.routes) for (const x of r.stops) if (x.lat != null) {
+                const d = TL.dist(o.lat, o.lng, x.lat, x.lng);
+                if (!b || d < b.d) b = {
+                    d: d,
+                    n: x.name
+                };
+            }
+            at = b && b.d < 400 ? b.n : "";
+        }
+        return `<div class="lvline">${esc(car)} 最後出現：<b>${hms(o.ts).slice(0, 5)}</b>・${at ? esc(at) + "附近" : "不在左營的收運路線旁"}</div>`;
     }
     const atMin = f => (f.ts + 288e5) / 6e4 % 1440;
     function subRecord() {
@@ -1912,6 +1950,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             LIVE.okAt = clock();
             LIVE.fails = 0;
             LIVE.why = "";
+            lastRecord();
             subRecord();
         } catch (e) {
             LIVE.fails++;
@@ -2024,7 +2063,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         }
     }
     const lateTxt = d => Math.abs(d) < 1.5 ? "跟時刻表差不多" : d > 0 ? `比時刻表慢約 ${Math.round(d)} 分` : `比時刻表快約 ${Math.round(-d)} 分`;
-    function liveLine(state) {
+    function liveLine(state, car) {
         if (!liveWant()) return "";
         if (state.live && state.live.loose) return `<div class="lvline"><b class="lvon">即時位置</b>・<span data-livets="${state.live.fix.ts}">${ageTxt(ageOf(state.live.fix))}</span>・車不在畫的路線上，下一站照時刻表算（黑虛線是直線，不是它走的路）</div>`;
         if (state.live && state.live.sub) {
@@ -2032,7 +2071,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             return `<div class="lvline"><b class="lvon">${subName(u)}：${esc(u.car)}</b>・<span data-livets="${state.live.fix.ts}">${ageTxt(ageOf(state.live.fix))}</span>・${lateTxt(state.live.delay)}<br>原車 ${own} ${u.seen ? `${hms(u.seen).slice(0, 5)} 還在這條，之後換這台接` : (f => f && ageOf(f) <= FRESH ? "現在在別的地方" : "現在沒有回報位置")(LIVE.fix.get(state.live.own))}；這台照時刻到過這條的 ${u.n} 站${u.n < 2 ? "，再對到一站才確定" : ""}。</div>`;
         }
         if (state.live) return `<div class="lvline"><b class="lvon">即時位置</b>・<span data-livets="${state.live.fix.ts}">${ageTxt(ageOf(state.live.fix))}</span>・${lateTxt(state.live.delay)}</div>`;
-        return state.est ? `<div class="lvline"><b class="lvoff">照時刻表，不是即時</b>：${state.est}</div>` : "";
+        return state.est ? `<div class="lvline"><b class="lvoff">照時刻表，不是即時</b>：${state.est}</div>${lastLine(car)}` : "";
     }
     function msg(t) {
         const m = $("msg");
@@ -2425,7 +2464,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         const rec = rt.recycle_days.length ? `回收日：週${rt.recycle_days.map(d => WDN[d]).join("、")}` : "";
         const on = st.chk.has(rt.id);
         let html = `<h3>${routeName(rt)}<button type="button" class="chkb" data-chk aria-pressed="${on}" aria-label="勾選這條路線"><i>${on ? "✓" : ""}</i>勾選</button></h3><div class="tags"><span class="tag">${kinds}</span>${rec ? `<span class="tag">${rec}</span>` : ""}</div>`;
-        html += liveLine(state);
+        html += liveLine(state, rt.area);
         if (state.hint) html += `<div class="hint">${state.hint}</div>`;
         const nPast = state.stops.filter(x => x.past && !x.off).length;
         if (nPast) html += `<button type="button" class="pastbtn" data-past>已過 ${nPast} 站 ▾</button>`;
@@ -3451,7 +3490,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             } : null,
             first: st.navFirst
         });
-        box.innerHTML = selHead(`‹ ${st.cmpBack ? "回比較" : "換路線"}`) + `<div class="cd${missed ? " miss" : ""}">${cd}</div><div class="sub">整條 ${rt.stops[0].start}–${rt.stops[last].start}・週${WDN[wd]}${state.recycleToday ? "・♻ 今天有收資源回收" : ""}</div>${liveLine(state)}${st.mode === "chase" ? icpHtml(rt, state, min) : ""}${rows}${miss}` + (nav ? `<div class="nav"><a href="${nav.wait.url}" target="_blank" rel="noopener">🧭 導航去你這站等</a><a class="alt" href="${nav.chase.url}" target="_blank" rel="noopener">🧭 導航沿路追車</a></div>` : "");
+        box.innerHTML = selHead(`‹ ${st.cmpBack ? "回比較" : "換路線"}`) + `<div class="cd${missed ? " miss" : ""}">${cd}</div><div class="sub">整條 ${rt.stops[0].start}–${rt.stops[last].start}・週${WDN[wd]}${state.recycleToday ? "・♻ 今天有收資源回收" : ""}</div>${liveLine(state, rt.area)}${st.mode === "chase" ? icpHtml(rt, state, min) : ""}${rows}${miss}` + (nav ? `<div class="nav"><a href="${nav.wait.url}" target="_blank" rel="noopener">🧭 導航去你這站等</a><a class="alt" href="${nav.chase.url}" target="_blank" rel="noopener">🧭 導航沿路追車</a></div>` : "");
         box.hidden = false;
         box.querySelector("[data-back]").onclick = navBack;
         const sm = box.querySelector("[data-same]");
