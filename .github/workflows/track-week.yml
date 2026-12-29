@@ -1,0 +1,112 @@
+name: track-week
+# 左營垃圾車路線核對，只跑 2026-12-30 到 2027-01-04，之後自己不動。
+# 原始位置只放在暫存檔，做完「每站幾點到」小表就刪，不寫進倉庫，也不印在執行紀錄裡。
+# 每一段排兩個開始時間：第一個沒跑成，第二個補上；都提早排，程式會等到該開始的時間。
+on:
+  schedule:
+    - cron: "38 21 29,30,31 12 *"   # 早上段：台北 05:38 起等到 06:50
+    - cron: "18 22 29,30,31 12 *"
+    - cron: "38 21 1,2,3 1 *"
+    - cron: "18 22 1,2,3 1 *"
+    - cron: "23 6 31 12 *"          # 傍晚段：台北 14:23 起等到 15:40
+    - cron: "8 7 31 12 *"
+    - cron: "23 6 1,2,4 1 *"
+    - cron: "8 7 1,2,4 1 *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: 試跑幾分鐘
+        default: "3"
+permissions:
+  contents: read
+  actions: write      # 只用來刪這次執行自己的暫存檔
+concurrency:
+  group: track-week
+  cancel-in-progress: false
+env:
+  TRACK_SRC: https://www.opendata.vip/tool/garbageNowApi/%E9%AB%98%E9%9B%84%E5%B8%82
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.p.outputs.go }}
+      day: ${{ steps.p.outputs.day }}
+      win: ${{ steps.p.outputs.win }}
+      start: ${{ steps.p.outputs.start }}
+      mid: ${{ steps.p.outputs.mid }}
+      end: ${{ steps.p.outputs.end }}
+      two: ${{ steps.p.outputs.two }}
+    steps:
+      - id: p
+        env:
+          TEST: ${{ github.event.inputs.test }}
+        run: |
+          export TZ=Asia/Taipei
+          day=$(date +%F); now=$(date +%H:%M); wd=$(date +%u); two=no; go=yes
+          if [ -n "$TEST" ]; then
+            [[ "$TEST" =~ ^[1-9]$ ]] || exit 1
+            start=$now; end=$(date -d "+$((TEST + 1)) min" +%H:%M); mid=$end; win=00:00-23:59
+          elif [[ "$now" < 12:00 ]]; then
+            start=06:50; end=09:45; mid=$end; win=06:50-12:00
+          else
+            start=15:40; mid=19:00; end=22:15; win=15:40-22:15; two=yes
+            case $wd in 3|7) go=no;; esac
+          fi
+          if [ -z "$TEST" ]; then
+            [[ "$day" < 2026-12-30 || "$day" > 2027-01-04 ]] && go=no
+            [[ "$now" < "$end" ]] || go=no
+          fi
+          for k in go day win start mid end two; do echo "$k=${!k}" | tee -a "$GITHUB_OUTPUT"; done
+          echo "PLAN,$day,$now,$start-$end,$go"
+  a:
+    needs: plan
+    if: needs.plan.outputs.go == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      TRACK_START: ${{ needs.plan.outputs.start }}
+      TRACK_END: ${{ needs.plan.outputs.mid }}
+      TRACK_MINUTES: "400"
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/track_sample.py > a.csv || echo "SAMPLE-FAILED a"
+      - run: grep -E '^#(err|stop|done)' a.csv | tail -8; grep '^#ok' a.csv | sed -n '1p;$p' || true
+      - uses: actions/upload-artifact@v4
+        with: { name: raw-a, path: a.csv, retention-days: 1 }
+  b:
+    needs: [plan, a]
+    if: ${{ !cancelled() && needs.plan.outputs.go == 'yes' && needs.plan.outputs.two == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      TRACK_END: ${{ needs.plan.outputs.end }}
+      TRACK_MINUTES: "400"
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/track_sample.py > b.csv || echo "SAMPLE-FAILED b"
+      - run: grep -E '^#(err|stop|done)' b.csv | tail -8; grep '^#ok' b.csv | sed -n '1p;$p' || true
+      - uses: actions/upload-artifact@v4
+        with: { name: raw-b, path: b.csv, retention-days: 1 }
+  table:
+    needs: [plan, a, b]
+    if: ${{ !cancelled() && needs.plan.outputs.go == 'yes' }}
+    runs-on: ubuntu-latest
+    env:
+      TRACK_WIN: ${{ needs.plan.outputs.win }}
+      DAY: ${{ needs.plan.outputs.day }}
+      GH_TOKEN: ${{ github.token }}
+      RUN: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: raw-*, path: raw, merge-multiple: true }
+      - name: small table
+        run: |
+          python3 -I tools/track_day.py day "$DAY" raw/*.csv > day.csv
+          sed 's/^/R,/' day.csv
+          python3 -I tools/track_day.py week day.csv
+      - name: delete raw
+        run: |
+          gh api "$RUN" --jq '.artifacts[] | select(.name | startswith("raw-")) | .id' |
+            while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id"; done
+          echo "RAW-LEFT,$(gh api "$RUN" --jq '[.artifacts[] | select(.name | startswith("raw-"))] | length')"
