@@ -2587,11 +2587,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
         $("legend").innerHTML = `${sw(pa.black)}${sw(pa.darkred)}${sw(pa.red)}${sw(pa.orange)}${sw(pa.green)} <span>顏色說明 ${st.legendOpen ? "▴" : "▾"}</span>`;
         $("legend").setAttribute("aria-expanded", st.legendOpen);
         $("legendFull").hidden = !st.legendOpen;
-        $("legendFull").innerHTML = `\n    <div>${TRUCK} 車的圖示：市府回報的即時位置，下面寫幾秒前；變淡＝位置過期或沒在收</div>
+        $("legendFull").innerHTML = `\n    <div>${TRUCK} 車的圖示：市府回報的即時位置，下面寫幾秒前；變淡＝位置過期或沒在收</div>\n    <div>小車旁寫「代跑」或「換車」＋車牌：不是原本那台車在跑</div>
     <div>${sw("#000")} 黑線：車到下一站</div>
-    <div>黑虛線：車還在路上、不在畫的路線上，直線連到推估的下一站</div>
+    <div>黑虛線：車還在路上、不在畫的路線上，直線連到照時刻表算的下一站</div>
     <div>${sw(DRIVEN)} 灰線：車走過了（只有即時位置對得上路線時才畫）</div>
-    <div>黑圈白心：沒有即時位置，照時刻表照時刻表在這站</div>\n    <div>${sw(pa.darkred)} 深紅：比「趕」還急，馬上要到</div>\n    <div>${sw(pa.red)} 紅＝趕　${sw(pa.orange)} 橘＝中　${sw(pa.green)} 亮綠＝還久（最久就到亮綠，不會更深）</div>\n    \n    <div>地圖只畫 ${spanTxt(span())}內會到的站；收完的路線、沒在收的車都不畫</div>\n    <div><span class="sw" style="background:${pa.glow}"></span> 金邊：今天這條路線有收資源回收，車上的標誌也換成回收</div>\n    `;
+    <div>黑點寫「照時刻表」：沒看到車，照時刻表它現在該到這站</div>\n    <div>${sw(pa.darkred)} 深紅：比「趕」還急，馬上要到</div>\n    <div>${sw(pa.red)} 紅＝趕　${sw(pa.orange)} 橘＝中　${sw(pa.green)} 亮綠＝還久（最久就到亮綠，不會更深）</div>\n    \n    <div>地圖只畫 ${spanTxt(span())}內會到的站；收完的路線、沒在收的車都不畫</div>\n    <div><span class="sw" style="background:${pa.glow}"></span> 金邊：今天這條路線有收資源回收，車上的標誌也換成回收</div>\n    `;
         $("foot").innerHTML = `車的位置是市府公開的即時資料（每分鐘讀一次，可能晚一兩分鐘，也可能沒回報）；到站時間是用時刻表加上車子目前快慢算的。讀不到時只照預定時刻推算。依公告時刻表，假日或停收以環保局公告為準。資料更新日期：${DATA_UPDATED}。<br>\n    清運資料：高雄市政府環境保護局 清潔車便民查詢系統（各站時刻、座標、一週班表）；即時位置：高雄市政府環境保護局「垃圾車及資源回收車動態資訊」（政府資料開放授權條款第 1 版）；地圖、地標：© OpenStreetMap 貢獻者；站和站之間的道路由 OSRM 路線規劃推算，不是官方路線。你的位置只在這個網頁裡用，不送出、不存（看地圖時，地圖服務會知道你在看哪一塊；輸入的搜尋字會送去開放地圖搜尋；你設的位置當導航起點時，按下導航會把那個位置交給 Google 地圖；搜尋的字、你的位置、你選的找車／追車都不存手機，重新整理就忘；手機裡只存便利商店、地標和道路形狀的暫存，讓地圖開得快）。<br>\n    目前有的區：${(DATA.districts || [ "左營區" ]).join("、")}；每站收運日照市府查詢系統的一週班表。<br><button class="btn" type="button" id="wipe">清除這支手機存的資料</button>`;
         $("wipe").onclick = () => {
             try {
