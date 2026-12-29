@@ -274,9 +274,9 @@ body.selon.selmini .tbar{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 .res.folded{max-height:46px;overflow:hidden}
 .res .rh span{flex:1}
 .res .rh .fold{min-height:36px;width:auto;font-size:13px;color:var(--ink)}
-.tkey{position:fixed;z-index:890;left:max(4px,env(safe-area-inset-left,0px));top:calc(150px + env(safe-area-inset-top,0px));height:min(210px,28vh);display:flex;gap:4px;padding:6px 6px 6px 5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.15);pointer-events:none;box-sizing:border-box}
-.tkey i{display:block;width:10px;border-radius:5px}
-.tkey div{display:flex;flex-direction:column;justify-content:space-between;font:700 12px/1 var(--font);color:var(--ink);white-space:nowrap}
+.tkey{position:fixed;z-index:890;left:env(safe-area-inset-left,0px);top:calc(150px + env(safe-area-inset-top,0px));height:min(200px,26vh);display:flex;gap:2px;pointer-events:none}
+.tkey i{display:block;width:4px;border-radius:0 2px 2px 0}
+.tkey div{display:flex;flex-direction:column;justify-content:space-between;font:700 10px/1 var(--font);color:var(--ink);white-space:nowrap;text-shadow:0 0 2px var(--panel),0 0 2px var(--panel),0 0 3px var(--panel)}
 .livetr{position:relative;display:inline-block;transform:translate(-50%,-70%);filter:drop-shadow(0 1px 2px rgba(0,0,0,.55));text-align:center;line-height:1}
 .livetr .tsv{width:38px;vertical-align:0;display:block;margin:0 auto}
 .livetr small,.truckic small{display:inline-block;margin-top:1px;background:#111;color:#fff;border-radius:7px;padding:2px 5px;font:700 11px var(--font);white-space:nowrap}
@@ -2310,7 +2310,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             stops.push(`${TL.colorAt(r, p, pa)} ${i * 2.5}%`);
         }
         bar.style.background = `linear-gradient(90deg, ${stops.join(",")})`;
-        const mt = v => v <= 0 ? "快到" : v >= 60 && v % 60 === 0 ? v / 60 + "小時" : Math.round(v) + "分";
+        const mt = v => Math.round(v) + (v >= S ? "分" : "");
         $("tkey").innerHTML = `<i style="background:linear-gradient(180deg, ${stops.join(",")})"></i><div>${[ 0, 1, 2, 3 ].map(k => `<span>${mt(S * k / 3)}</span>`).join("")}</div>`;
         tr.querySelectorAll(".thumb").forEach(t => t.remove());
         [ [ "a", "趕" ], [ "b", "中" ], [ "c", "慢" ] ].forEach(([k, lab]) => {
