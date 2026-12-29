@@ -1582,8 +1582,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
         tm: sampleMode ? "set" : store.get("pick:tm") === "set" ? "set" : "now",
         wd: 2,
         hm: "17:00",
-        pts: TL.defaults(360),
-        freeMax: 360,
+        pts: TL.defaults(90),
+        freeMax: 90,
         chaseMax: 30,
         radiusKm: 2,
         center: {
@@ -2309,7 +2309,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             stops.push(`${TL.colorAt(r, p, pa)} ${i * 2.5}%`);
         }
         bar.style.background = `linear-gradient(90deg, ${stops.join(",")})`;
-        const mt = v => S > 90 ? +(v / 60).toFixed(1) + (v >= S ? "小時" : "") : Math.round(v) + (v >= S ? "分" : "");
+        const mt = v => S > 150 ? +(v / 60).toFixed(1) + (v >= S ? "小時" : "") : Math.round(v) + (v >= S ? "分" : "");
         $("tkey").innerHTML = `<i style="background:linear-gradient(180deg, ${stops.join(",")})"></i><div>${[ 0, 1, 2, 3 ].map(k => `<span>${mt(S * k / 3)}</span>`).join("")}</div>`;
         tr.querySelectorAll(".thumb").forEach(t => t.remove());
         [ [ "a", "趕" ], [ "b", "中" ], [ "c", "慢" ] ].forEach(([k, lab]) => {
@@ -2384,7 +2384,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             box.innerHTML = `<span class="lab" id="fLab"></span><button class="btn-solid" type="button" id="fMinus">−</button><output id="fOut"></output><button class="btn-solid" type="button" id="fPlus">＋</button>`;
             $("track").parentElement.after(box);
             const step = d => {
-                const steps = st.mode === "chase" ? [ 30, 45, 60, 75, 90 ] : [ 30, 60, 90, 120, 180, 240, 360, 480, 600, 720 ];
+                const steps = st.mode === "chase" ? [ 30, 45, 60, 75, 90 ] : [ 30, 60, 90, 120, 150, 180 ];
                 let i = steps.indexOf(span());
                 if (i < 0) i = 0;
                 i = Math.max(0, Math.min(steps.length - 1, i + d));
@@ -2394,7 +2394,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             $("fPlus").onclick = () => step(1);
         }
         $("fOut").textContent = spanTxt(span());
-        $("fLab").textContent = st.mode === "chase" ? "追車顯示多久內（最多 1.5 小時）" : "找車顯示多久內";
+        $("fLab").textContent = st.mode === "chase" ? "追車顯示多久內（最多 1.5 小時）" : "找車顯示多久內（最多 3 小時）";
     }
     function setFree(v) {
         const k = v / span();
