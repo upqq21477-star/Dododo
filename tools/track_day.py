@@ -48,7 +48,7 @@ def visit(track, s):
             hit = (at, d)
     if hit and abs(hit[0] - t) < OFF:
         return "到", *hit
-    blind = not any(abs(x - t) <= 3 for x, _ in track) or any(
+    blind = not any(-GAP <= x - t <= 0 for x, _ in track) or not any(0 <= x - t <= GAP for x, _ in track) or any(
         t1 - t0 > GAP and t0 <= t + 3 and t1 >= t - 3 for (t0, _), (t1, _) in zip(track, track[1:]))
     if blind:
         return "斷訊", None, None
