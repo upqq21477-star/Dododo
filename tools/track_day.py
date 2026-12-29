@@ -94,6 +94,8 @@ def day(d, files):
             n, c = max(((score(c), c) for c in tr if c != r["area"]), default=(0, ""))
             if n >= max(2, own + 2, len(live) * .6):
                 car = c
+        if not car and len(live) < len(st) * .5:   # 只涵蓋一小段，不能說沒車
+            live = []
         for i, s in enumerate(st):
             if i not in live:
                 v = ("未滿", None, None)
@@ -152,7 +154,7 @@ def week(files):
     for run, v in sorted(runs.items()):
         none = sum(not c for c in v.values())
         if none:
-            put(none, len(v), f"{run}：整趟沒看到車")
+            put(none, len(v), f"{run}：整趟沒看到車（可能那台沒裝定位）")
         sub = defaultdict(int)
         for c in v.values():
             if c and c != run.split("#")[0]:
