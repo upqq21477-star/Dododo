@@ -1916,7 +1916,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         LIVE.dirty = true;
         const {wd: wd, min: min} = nowParts(), p = st.pts, pa = P(), R = st.radiusKm * 1e3, sel = st.sel, cmp = st.cmp;
         const items = [];
-        const find = st.mode === "find" && !sel && !cmp, lim = span();
+        const find = st.mode !== "route" && !sel && !cmp, lim = span();
         let later = 0, soon = 1e9, doneIn = 0, noRun = 0, noRec = 0, selOff = false;
         for (const rt of DATA.routes) {
             if (sel && rt.id !== sel) continue;
