@@ -1512,8 +1512,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
             darkred: "#8b0000",
             red: "#e0251b",
             orange: "#f28c18",
-            green: "#3a9d3a",
-            darkgreen: "#14532d",
+            green: "#2fc43a",
+            darkgreen: "#2fc43a",
             glow: "#ffd400",
             gray: "#9aa19c"
         },
@@ -1523,8 +1523,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
             darkred: "#7d1d2c",
             red: "#d6453d",
             orange: "#e9a23b",
-            green: "#78a85a",
-            darkgreen: "#2f5d3a",
+            green: "#2fc43a",
+            darkgreen: "#2fc43a",
             glow: "#7fd3ff",
             gray: "#b3aba2"
         },
@@ -1534,8 +1534,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
             darkred: "#5c0010",
             red: "#ff1f1f",
             orange: "#ff9900",
-            green: "#00a650",
-            darkgreen: "#004d26",
+            green: "#2fc43a",
+            darkgreen: "#2fc43a",
             glow: "#00e5ff",
             gray: "#8c8c8c"
         }
@@ -1607,7 +1607,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     }).addTo(map);
     const TRUCK = `<svg class="tsv" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 42"><path d="M10 8q2-4 8-4h20v26H10z" fill="#f5c400" stroke="#333" stroke-width="2" stroke-linejoin="round"/><path d="M10 10L2 16v14h8z" fill="#9e9e9e" stroke="#333" stroke-width="2" stroke-linejoin="round"/><path d="M4 22h6" stroke="#333" stroke-width="1.5"/><rect x="16" y="9" width="16" height="16" rx="2.5" fill="#fff" stroke="#333" stroke-width="1.5"/><path d="M19.5 13.5h9l-1.3 9h-6.4zM18.5 13.5h11M22 12h4" stroke="#333" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M38 14h12l8 9v7H38z" fill="#f5c400" stroke="#333" stroke-width="2" stroke-linejoin="round"/><path d="M42 17h7l5 6H42z" fill="#9fd3ff" stroke="#333" stroke-width="1.5"/><circle cx="16" cy="33" r="5" fill="#333"/><circle cx="16" cy="33" r="2" fill="#ccc"/><circle cx="50" cy="33" r="5" fill="#333"/><circle cx="50" cy="33" r="2" fill="#ccc"/></svg>`;
     const TRUCKR = TRUCK.replace(/<rect x="16" y="9".*?stroke-linecap="round"\/>/, `<rect x="12.5" y="5.5" width="23" height="23" rx="3" fill="#fff" stroke="#1e8e3e" stroke-width="1.5"/><g transform="translate(24 17.2) scale(1.2) translate(-24 14.4)"><path d="M25.5 -20.9L29.8 -13.5" stroke="#1e8e3e" stroke-width="3.2" stroke-linecap="round"/><path d="M31.8 -10.1L27.0 -11.9L32.5 -15.1z" fill="#1e8e3e"/><path d="M29.3 -9.2L20.7 -9.2" stroke="#1e8e3e" stroke-width="3.2" stroke-linecap="round"/><path d="M16.7 -9.2L20.7 -12.4L20.7 -6.0z" fill="#1e8e3e"/><path d="M17.3 -11.8L21.5 -19.2" stroke="#1e8e3e" stroke-width="3.2" stroke-linecap="round"/><path d="M23.5 -22.7L24.3 -17.6L18.8 -20.8z" fill="#1e8e3e"/></g>`).replace('class="tsv"', 'class="tsv rec"');
-    const SELFAR = "#455a64";
+    const SELFAR = "#2fc43a";
     document.querySelectorAll("[data-fs]").forEach(b => b.onclick = () => {
         document.documentElement.style.setProperty("--uiz", b.dataset.fs);
         $("drawer").style.width = Math.min(330, innerWidth * .86) / +b.dataset.fs + "px";
@@ -2007,10 +2007,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
                     }).addTo(routeLayer);
                     if (state.recycleToday) recGlow(ll, true, 3);
                     L.polyline(ll, {
-                        color: ps ? pa.gray : cc === null ? pa.gray : cc,
+                        color: ps ? pa.gray : cc === null ? SELFAR : cc,
                         weight: 5,
                         opacity: .95,
-                        dashArray: !ps && cc === null ? "5 6" : null,
+                        dashArray: null,
                         interactive: false
                     }).addTo(routeLayer);
                     segs.push(ll);
@@ -2059,7 +2059,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             pts.forEach((x, k) => {
                 const s = state.stops[x.i];
                 if (cmp) {
-                    const c = s.past ? pa.gray : x.i === state.black ? pa.black : colorOf(x.i) || pa.gray;
+                    const c = s.past ? pa.gray : x.i === state.black ? pa.black : colorOf(x.i) || SELFAR;
                     L.circleMarker([ x.s.lat, x.s.lng ], {
                         radius: x.i === state.black ? 7 : 4,
                         color: cmpCol(rt.id),
@@ -2258,7 +2258,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         rt.stops.forEach((s, i) => {
             const x = state.stops[i], c = colorOf(i), inC = s.lat != null && TL.dist(st.center.lat, st.center.lng, s.lat, s.lng) <= R;
             const left = x.off ? "今天不收" : x.past ? "已過" : i === state.black ? state.live ? state.live.at === i ? "車在這" : "下一站" : "車可能在這" : `還有 ${Math.round(x.r)} 分`;
-            html += `<div class="${x.past && !x.off ? "past" : ""}" ${x.past && !x.off ? "hidden" : ""}><span class="t">${s.start}</span><span><span class="dot" style="background:${x.past ? "transparent" : c || pa.gray}"></span>${esc(s.name)}${inC ? ' <span class="in">圈內</span>' : ""}${s.lat == null ? ' <span class="in">（沒有座標）</span>' : s.approx ? ' <span class="in">（位置推估）</span>' : ""}</span><span class="lab">${left}</span></div>`;
+            html += `<div class="${x.past && !x.off ? "past" : ""}" ${x.past && !x.off ? "hidden" : ""}><span class="t">${s.start}</span><span><span class="dot" style="background:${x.past ? "transparent" : c || SELFAR}"></span>${esc(s.name)}${inC ? ' <span class="in">圈內</span>' : ""}${s.lat == null ? ' <span class="in">（沒有座標）</span>' : s.approx ? ' <span class="in">（位置推估）</span>' : ""}</span><span class="lab">${left}</span></div>`;
         });
         html += `</div>`;
         const nav = TL.navUrls(rt, state, {
@@ -2405,14 +2405,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
     }
     function drawLegend() {
         const pa = P(), sw = c => `<span class="sw" style="background:${c}"></span>`;
-        $("legend").innerHTML = `${sw(pa.black)}${sw(pa.darkred)}${sw(pa.red)}${sw(pa.orange)}${sw(pa.green)}${sw(pa.darkgreen)} <span>顏色說明 ${st.legendOpen ? "▴" : "▾"}</span>`;
+        $("legend").innerHTML = `${sw(pa.black)}${sw(pa.darkred)}${sw(pa.red)}${sw(pa.orange)}${sw(pa.green)} <span>顏色說明 ${st.legendOpen ? "▴" : "▾"}</span>`;
         $("legend").setAttribute("aria-expanded", st.legendOpen);
         $("legendFull").hidden = !st.legendOpen;
         $("legendFull").innerHTML = `\n    <div>${TRUCK} 車的圖示：市府回報的即時位置，下面寫幾秒前；變淡＝位置過期或沒在收</div>
     <div>${sw("#000")} 黑線：車到下一站</div>
     <div>黑虛線：車還在路上、不在畫的路線上，直線連到推估的下一站</div>
     <div>${sw(DRIVEN)} 灰線：車走過了（只有即時位置對得上路線時才畫）</div>
-    <div>黑圈白心：沒有即時位置，照時刻表推估車在這站</div>\n    <div>${sw(pa.darkred)} 深紅：比「趕」還急，馬上要到</div>\n    <div>${sw(pa.red)} 紅＝趕　${sw(pa.orange)} 橘＝中　${sw(pa.green)} 綠＝慢</div>\n    <div>${sw(pa.darkgreen)} 深綠：接近時間上限，還很久</div>\n    <div>找車只畫 ${st.freeMax >= 60 ? st.freeMax / 60 + " 小時" : st.freeMax + " 分"}內會到的站；收完的路線、沒在收的車都不畫</div>\n    <div><span class="sw" style="background:${pa.glow}"></span> 金邊：今天這條路線有收資源回收，車上的標誌也換成回收</div>\n    `;
+    <div>黑圈白心：沒有即時位置，照時刻表推估車在這站</div>\n    <div>${sw(pa.darkred)} 深紅：比「趕」還急，馬上要到</div>\n    <div>${sw(pa.red)} 紅＝趕　${sw(pa.orange)} 橘＝中　${sw(pa.green)} 亮綠＝還久（最久就到亮綠，不會更深）</div>\n    \n    <div>找車只畫 ${st.freeMax >= 60 ? st.freeMax / 60 + " 小時" : st.freeMax + " 分"}內會到的站；收完的路線、沒在收的車都不畫</div>\n    <div><span class="sw" style="background:${pa.glow}"></span> 金邊：今天這條路線有收資源回收，車上的標誌也換成回收</div>\n    `;
         $("foot").innerHTML = `車的位置是市府公開的即時資料（每分鐘讀一次，可能晚一兩分鐘，也可能沒回報）；到站時間是用時刻表加上車子目前快慢推估。讀不到時只照預定時刻推算。依公告時刻表，假日或停收以環保局公告為準。資料更新日期：${DATA_UPDATED}。<br>\n    清運資料：高雄市政府環境保護局 清潔車便民查詢系統（各站時刻、座標、一週班表）；即時位置：高雄市政府環境保護局「垃圾車及資源回收車動態資訊」（政府資料開放授權條款第 1 版）；地圖、地標：© OpenStreetMap 貢獻者；站和站之間的道路由 OSRM 路線規劃推算，不是官方路線。你的位置只在這個網頁裡用，不送出、不存（看地圖時，地圖服務會知道你在看哪一塊；輸入的搜尋字會送去開放地圖搜尋；你設的位置當導航起點時，按下導航會把那個位置交給 Google 地圖；搜尋的字、你的位置、你選的找車／追車都不存手機，重新整理就忘；手機裡只存便利商店、地標和道路形狀的暫存，讓地圖開得快）。<br>\n    目前有的區：${(DATA.districts || [ "左營區" ]).join("、")}；每站收運日照市府查詢系統的一週班表。<br><button class="btn" type="button" id="wipe">清除這支手機存的資料</button>`;
         $("wipe").onclick = () => {
             try {
