@@ -10,15 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: official live feed (one request, page origin sent)
+      - name: third-party copy (one request, headers only matter)
         run: |
-          curl -sS -m 40 -D h.txt -o b.json -H 'Origin: https://upqq21477-star.github.io' -w 'code=%{http_code} bytes=%{size_download} t=%{time_total}\n' https://openapi.kcg.gov.tw/Api/Service/Get/aaf4ce4b-4ca8-43de-bfaf-6dc97e89cac0 || true
-          cat h.txt || true; head -c 1500 b.json || true; echo
-          python3 - <<'P' || true
-          import json
-          d=json.load(open('b.json')); r=d.get('data',d) if isinstance(d,dict) else d
-          print(type(d).__name__, list(d)[:9] if isinstance(d,dict) else '', len(r)); print(r[0]); print(max(x['time'] for x in r))
-          P
-      - name: city timetable site (one request)
-        if: always()
-        run: curl -sS -m 40 -o k.html -w 'code=%{http_code} bytes=%{size_download} t=%{time_total}\n' https://kepbgps.kcg.gov.tw/ || true
+          curl -sS -m 20 https://www.opendata.vip/robots.txt | head -40 || true
+          curl -sS -m 20 -D h.txt -o b.json -H 'Origin: https://upqq21477-star.github.io' -w 'code=%{http_code} bytes=%{size_download} t=%{time_total}\n' 'https://www.opendata.vip/tool/garbageNowApi/%E9%AB%98%E9%9B%84%E5%B8%82' || true
+          grep -i 'http/\|access-control\|cache\|content-type\|content-encoding\|age' h.txt || true; head -c 400 b.json || true; echo; date
