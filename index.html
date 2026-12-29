@@ -1916,7 +1916,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         LIVE.dirty = true;
         const {wd: wd, min: min} = nowParts(), p = st.pts, pa = P(), R = st.radiusKm * 1e3, sel = st.sel, cmp = st.cmp;
         const items = [];
-        const find = st.mode !== "route" && !sel && !cmp, lim = span();
+        const find = !sel && !cmp, lim = span();
         let later = 0, soon = 1e9, doneIn = 0, noRun = 0, noRec = 0, selOff = false;
         for (const rt of DATA.routes) {
             if (sel && rt.id !== sel) continue;
@@ -1997,6 +1997,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
                 if (lv && (k <= lv.k || lv.next != null && B.i <= lv.next)) {
                     const inL = inside[k - 1] || inside[k];
                     if (lv.loose && k === lv.k) continue;
+                    if (find && k < lv.k && sb.t < min - lim) continue;
                     if (cmp) L.polyline(ll, {
                         color: cmpCol(rt.id),
                         weight: 12,
@@ -2835,6 +2836,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
                 const ts = TL.stopTimes(rt), s = stateFor(rt, min, wd);
                 lv = s.live;
                 if (s.done || !lv && min > ts[ts.length - 1]) continue;
+                if (s.stops[near.i].t - min > SPANS.chase) continue;
             }
             const t = TL.stopTimes(rt)[near.i] + (lv ? Math.round(lv.delay) : 0), g = Math.floor(t % 1440 / 120);
             if (!groups.has(g)) groups.set(g, []);
@@ -2896,14 +2898,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
             return;
         }
         const {wd: wd} = nowParts(), G = recoList(), chase = st.mode === "chase";
-        let h = `<div class="rhd"><b>${chase ? "追車：現在還沒收完的" : "推薦路線・週" + WDN[wd]}</b><span class="lab">${st.chkOnly ? `只列你勾選的 ${st.chk.size} 條` : "每段挑最近 3 條，照時間排"}</span>${foldBtn("reco")}<button type="button" class="rx" data-rx aria-label="關閉列表">×</button></div>\n  <div class="pos"><span>📍 你的位置：${esc(st.centerLabel)}</span><button type="button" data-pos>換位置</button></div>`;
+        let h = `<div class="rhd"><b>${chase ? "追車：一小時內會到的" : "推薦路線・週" + WDN[wd]}</b><span class="lab">${st.chkOnly ? `只列你勾選的 ${st.chk.size} 條` : "每段挑最近 3 條，照時間排"}</span>${foldBtn("reco")}<button type="button" class="rx" data-rx aria-label="關閉列表">×</button></div>\n  <div class="pos"><span>📍 你的位置：${esc(st.centerLabel)}</span><button type="button" data-pos>換位置</button></div>`;
         if (!chase) h += `<div class="wdrow" role="group" aria-label="星期">${[ 1, 2, 3, 4, 5, 6, 7 ].map(d => `<button type="button" data-rwd="${d}" aria-pressed="${d === wd}" aria-label="星期${WDN[d]}">${WDN[d]}</button>`).join("")}</div>`;
-        if (!G.length) h += `<div class="foot2">${chase ? `你附近 ${st.radiusKm} 公里內，現在沒有還沒收完的路線。` : `你附近 ${st.radiusKm} 公里內，這天沒有垃圾車。`}可以到左上 ☰ 設定把半徑調大。</div>${chase ? '<button type="button" class="big2" data-toroute>改用推薦路線看別的時間</button>' : ""}`;
+        if (!G.length) h += `<div class="foot2">${chase ? `你附近 ${st.radiusKm} 公里內，一小時內沒有車會到。` : `你附近 ${st.radiusKm} 公里內，這天沒有垃圾車。`}可以到左上 ☰ 設定把半徑調大。</div>${chase ? '<button type="button" class="big2" data-toroute>改用推薦路線看別的時間</button>' : ""}`;
         for (const x of G) {
             h += `<h4><span>${x.g * 2}–${x.g * 2 + 2} 點</span>${x.list.length > 1 ? `<button type="button" data-cmp="${x.g}">在地圖上比較這 ${x.list.length} 條</button>` : ""}</h4>` + (x.n < 3 ? `<div class="few">這個時段你附近只有 ${x.n} 條</div>` : "");
             h += x.list.map(y => `<button type="button" class="it" data-sel="${esc(y.rt.id)}" data-my="${y.i}"><span class="t">${TL.fmt(y.t)}</span><span class="n">經過「${esc(y.rt.stops[y.i].name)}」<small>${y.lv ? '<b class="lvon">即時</b>・' : ""}離你 ${dkm(y.d)}・整條 ${y.rt.stops[0].start}–${y.rt.stops[y.rt.stops.length - 1].start}${y.rt.recycle_days.includes(wd) ? '・<b class="recw">♻ 資源回收</b>' : ""}</small></span><span class="pk">選這條</span></button>`).join("");
         }
-        if (G.length) h += `<div class="foot2">時間是車到你最近那站的時間。沒列出的時段，你附近沒有車${chase ? "（或已經收完）" : ""}。只列離你 ${st.radiusKm} 公里內有站的路線（左上 ☰ 設定可調半徑）。目前有資料的區：${esc((DATA.districts || [ "左營區" ]).join("、"))}。</div>`;
+        if (G.length) h += `<div class="foot2">時間是車到你最近那站的時間。沒列出的時段，${chase ? "一小時內沒有車會到你附近" : "你附近沒有車"}。只列離你 ${st.radiusKm} 公里內有站的路線（左上 ☰ 設定可調半徑）。目前有資料的區：${esc((DATA.districts || [ "左營區" ]).join("、"))}。</div>`;
         box.innerHTML = h;
         box.hidden = false;
         box.scrollTop = 0;
