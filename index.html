@@ -1052,7 +1052,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     function colorAt(r, p, palette) {
         if (r > p.span) return null;
         const w = band(p.span);
-        const stops = [ [ 0, palette.darkred ], [ p.a - w, palette.darkred ], [ p.a - w, palette.red ], [ p.a + w, palette.red ], [ p.b - w, palette.orange ], [ p.b + w, palette.orange ], [ p.c - w, palette.green ], [ p.c + w, palette.green ], [ p.span, palette.darkgreen ] ];
+        const stops = [ [ 0, palette.darkred ], [ p.a - w, palette.darkred ], [ p.a - w, palette.red ], [ p.a + w, palette.red ], [ p.b - w, palette.orange ], [ p.b + w, palette.orange ], [ (p.b + p.c) / 2, "#c3cf1f" ], [ p.c - w, palette.green ], [ p.c + w, palette.green ], [ p.span, palette.darkgreen ] ];
         if (r <= stops[0][0]) return palette.darkred;
         for (let i = 1; i < stops.length; i++) {
             if (r <= stops[i][0]) {
