@@ -1582,7 +1582,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const WDN = [ "", "一", "二", "三", "四", "五", "六", "日" ];
     const DATA_UPDATED = DATA.fetched ? Object.entries(DATA.fetched).map(([d, t]) => d + " " + t).join("、") : (DATA.converted_at || "").slice(0, 10);
     const $ = id => document.getElementById(id);
-    const KEEP = /^(lm3:|road:|live:day)/, MEM = new Map;
+    const KEEP = /^(lm[23]:|road:|live:day)/, MEM = new Map;
     const store = {
         get(k) {
             if (!KEEP.test(k)) return MEM.has(k) ? MEM.get(k) : null;
@@ -1600,7 +1600,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         }
     };
     try {
-        for (const k of Object.keys(localStorage)) if (/^(pick:|nav:|lm2?:)/.test(k)) localStorage.removeItem(k);
+        for (const k of Object.keys(localStorage)) if (/^(pick:|nav:|lm:)/.test(k)) localStorage.removeItem(k);
     } catch (e) {}
     const clock = () => Date.now();
     const hashPal = (location.hash || "").replace("#", "");
@@ -4003,7 +4003,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         if (!e) return;
         const n = f => LMS.filter(f).length, row = (k, l) => l.map(([ c, t ]) => `${t} ${n(x => x.k === k && x.b === c)}`).join("、");
         const no = LMS.filter(x => x.k === "c" && !x.b), no2 = LMS.filter(x => x.k === "g" && !x.b);
-        e.innerHTML = LMS.length ? `超商：${row("c", [ [ "7", "7-11" ], [ "f", "全家" ], [ "h", "萊爾富" ], [ "o", "OK" ] ])}、其他店名 ${no.filter(x => x.n).length}、沒寫品牌 ${no.filter(x => !x.n).length}。<br>加油站：${row("g", [ [ "cpc", "中油" ], [ "fp", "台塑" ] ])}、其他或沒寫 ${no2.length}。<br>位置來自 OpenStreetMap，可能有漏。` : "超商和加油站還沒讀到。";
+        e.innerHTML = LMS.length ? `超商：${row("c", [ [ "7", "7-11" ], [ "f", "全家" ], [ "h", "萊爾富" ], [ "o", "OK" ] ])}、其他店名 ${no.filter(x => x.n).length}、沒寫品牌 ${no.filter(x => !x.n).length}。<br>加油站：${row("g", [ [ "cpc", "中油" ], [ "fp", "台塑" ] ])}、其他或沒寫 ${no2.length}。<br>位置來自 OpenStreetMap，可能有漏。` : lmFails ? "這次讀不到 OpenStreetMap，" + (lmFails < 4 ? "45 秒後會自己再試。" : "重新整理網頁可以再試。") : "超商和加油站還沒讀到。";
         if (SHOPS.length) e.innerHTML += "<br>部分店家標示由店家付費委託放置，100 元一年。";
     }
     async function loadShops() {
@@ -4020,8 +4020,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
             lmInfo();
         } catch (e) {}
     }
-    function loadLandmarks() {
-        if (LMS.length) return;
+    let lmFails = 0;
+    function loadLandmarks(again) {
+        if (LMS.length && !again) return;
         clearTimeout(lmTimer);
         lmTimer = setTimeout(async () => {
             const all = DATA.routes.flatMap(r => r.stops).filter(s => s.lat != null);
@@ -4069,12 +4070,25 @@ svg.leaflet-image-layer.leaflet-interactive path {
                         });
                     }
                     store.set(key, els);
+                    try {
+                        localStorage.removeItem("lm2:" + bb);
+                    } catch (err) {}
                 } catch (err) {
-                    els = null;
+                    els = store.get("lm2:" + bb);
+                    if (els) els.forEach(x => {
+                        if (x.k !== "c" && x.k !== "g") return;
+                        x.b = chainOf({
+                            name: x.n,
+                            amenity: x.k === "g" ? "fuel" : ""
+                        });
+                        if (x.n === "便利商店") x.n = "";
+                    });
+                    if (++lmFails < 4) lmTimer = setTimeout(() => loadLandmarks(true), 45e3);
                 }
             }
             if (!els) {
-                flash("便利商店和加油站暫時無法取得，其他功能照常。", 4e3);
+                if (!again) flash("超商和加油站暫時讀不到，等一下會自己再試。", 4e3);
+                lmInfo();
                 return;
             }
             GAZ = els.filter(x => x.n);
