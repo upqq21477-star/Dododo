@@ -2660,6 +2660,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
     $("deckMode").onclick = () => startStep("mode");
     $("deckTime").onclick = () => {
         if (st.mode === "chase") return setTm("set");
+        if (st.mode === "route" && !st.sel && !st.cmp) {
+            st.slot = null;
+            st.tm = st.wd === nowReal().wd ? "now" : "set";
+            syncTime();
+            openReco();
+            draw();
+            return;
+        }
         swapDeck($("deckTime"), () => setTm(st.tm === "now" ? "set" : "now"));
     };
     document.querySelectorAll("[data-tm]").forEach(b => b.onclick = () => setTm(b.dataset.tm));
@@ -2818,7 +2826,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     })();
     function syncTime() {
         const set = st.tm === "set" && st.mode !== "chase";
-        $("tbar").hidden = $("wdRow").hidden = $("wdChip").hidden = !set;
+        $("tbar").hidden = $("wdRow").hidden = $("wdChip").hidden = !set || st.mode === "route" && !st.sel && !st.cmp;
         if (!set) wdPickShow(false);
         $("wdChip").innerHTML = `<small>星期</small>${WDN[st.wd]}`;
         $("wdChip").setAttribute("aria-label", `星期${WDN[st.wd]}，點一下換星期`);
@@ -2852,10 +2860,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const hasPos = () => !!st.originKind || sampleMode;
     const runsOn = (rt, wd) => (rt.garbage_days || DATA.garbage_days).includes(wd) || rt.recycle_days.includes(wd);
     const dkm = d => d < 1e3 ? Math.round(d / 10) * 10 + " 公尺" : (d / 1e3).toFixed(1) + " 公里";
-    function nearestStop(rt) {
+    function nearestStop(rt, from) {
+        const ts = from ? TL.stopTimes(rt) : null;
         let best = null;
         rt.stops.forEach((s, i) => {
-            if (s.lat == null) return;
+            if (s.lat == null || ts && ts[i] < from) return;
             const d = TL.dist(st.center.lat, st.center.lng, s.lat, s.lng);
             if (!best || d < best.d) best = {
                 i: i,
@@ -2870,10 +2879,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
         for (const rt of DATA.routes) {
             if (!runsOn(rt, wd)) continue;
             if (st.chkOnly && !st.chk.has(rt.id)) continue;
-            const near = nearestStop(rt);
+            const near = nearestStop(rt, wd === n.wd ? n.min : 0);
             if (!near || near.d > st.radiusKm * 1e3) continue;
             const t = runT(rt, near.i), g = Math.floor(t % 1440 / 120);
-            if (wd === n.wd && t < n.min) continue;
             const put = k => {
                 if (!groups.has(k)) groups.set(k, []);
                 groups.get(k).push({
@@ -2970,7 +2978,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         st.auto = false;
         if (st.locWait || !hasPos()) {
             box.classList.add("mini");
-            box.innerHTML = `<div class="rhd"><b>${st.locWait ? "正在取得你的位置…" : "先定位，才能推薦"}</b>${foldBtn("reco")}<button type="button" class="rx" data-rx aria-label="關閉">×</button></div><div class="foot2" style="margin-top:6px">${st.locWait ? "手機問要不要允許位置時，按「允許」。" : st.locBad === "deny" ? "這個網頁的定位被關掉了。打開的方法：<br>1. 右上 ⋮ 選「在 Chrome 中開啟」（已經在 Chrome 就跳過）。<br>2. 按網址左邊的小圖示，進「權限」，把「位置」改成允許。<br>3. 回來按下面「再定位一次」。<br>不想開定位，也可以在最上方搜尋你的地址，或在地圖上長按你的位置。" : "抓不到位置。到窗邊再試一次，或在最上方搜尋你的地址、在地圖上長按你的位置。"}</div>${st.locWait ? "" : '<button type="button" class="big2" data-loc>再定位一次</button>'}`;
+            box.innerHTML = `<div class="rhd"><b>${st.locWait ? "正在取得你的位置…" : "先定位，才能推薦"}</b>${foldBtn("reco")}<button type="button" class="rx" data-rx aria-label="關閉">×</button></div><div class="foot2" style="margin-top:6px">${st.locWait ? "手機問要不要允許位置時，按「允許」。也可以直接在最上方搜尋你的地址。" : st.locBad === "deny" ? "這個網頁的定位被關掉了。打開的方法：<br>1. 右上 ⋮ 選「在 Chrome 中開啟」（已經在 Chrome 就跳過）。<br>2. 按網址左邊的小圖示，進「權限」，把「位置」改成允許。<br>3. 回來按下面「再定位一次」。<br>不想開定位，也可以在最上方搜尋你的地址，或在地圖上長按你的位置。" : "抓不到位置。到窗邊再試一次，或在最上方搜尋你的地址、在地圖上長按你的位置。"}</div>${st.locWait ? "" : '<button type="button" class="big2" data-loc>再定位一次</button>'}`;
             box.hidden = false;
             foldSync("reco");
             const lb = box.querySelector("[data-loc]");
@@ -2988,10 +2996,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
         } ] : [])(chaseList()) : pick ? [] : recoList();
         st.recoIds = chase ? null : new Set(G.flatMap(x => x.list.map(y => y.rt.id)));
         let h = `<div class="rhd"><b>${chase ? `追車：${spanTxt(span())}內會到的` : pick ? "什麼時候倒垃圾？" : `推薦路線・週${WDN[wd]} ${slotTxt()}`}</b><span class="lab">${chase ? "離你最近的排前面" : pick ? "選好時間才推薦" : "最近的 3 條，照時間排"}</span>${foldBtn("reco")}<button type="button" class="rx" data-rx aria-label="關閉列表">×</button></div>\n  ${posBar}`;
-        if (pick) h += wdBar + (all.length ? `<div class="slots">${all.map(x => `<button type="button" data-slot="${x.g}"${x.g === "now" ? ' class="nowb"' : ""}>${x.g === "now" ? "現在" : slotTxt(x.g)}<small>${x.g === "now" ? "接下來 2 小時，" : ""}附近 ${x.n} 條</small></button>`).join("")}</div><div class="foot2">只列你附近有車的時段。</div>` : `<div class="foot2">你附近 ${st.radiusKm} 公里內，${wd === nowReal().wd ? "今天接下來沒有垃圾車了" : "這天沒有垃圾車"}。可以換一天，或到左上 ☰ 設定把半徑調大。</div>`); else if (!chase) h += '<button type="button" class="big2" data-reslot>‹ 換時間</button>';
-        if (!pick && !G.length) h += `<div class="foot2">${chase ? `你附近 ${st.radiusKm} 公里內，${spanTxt(span())}內沒有車會到。` : `你附近 ${st.radiusKm} 公里內，這個時段沒有垃圾車。`}可以到左上 ☰ 設定把半徑調大。</div>${chase ? '<button type="button" class="big2" data-toroute>改用推薦路線看別的時間</button>' : ""}`;
+        if (pick) h += wdBar + (all.length ? `<div class="slots">${all.map(x => `<button type="button" data-slot="${x.g}"${x.g === "now" ? ' class="nowb"' : ""}>${x.g === "now" ? "現在" : slotTxt(x.g)}<small>${x.g === "now" ? "接下來 2 小時，" : ""}附近 ${x.n} 條</small></button>`).join("")}</div><div class="foot2">只列你附近有車的時段。</div>` : `<div class="foot2">你附近 ${st.radiusKm} 公里內，${wd === nowReal().wd ? "今天接下來沒有垃圾車了" : "這天沒有垃圾車"}。可以換一天，或到左上 ☰ 設定把半徑調大。</div>`);
+        if (!pick && !G.length) h += `<div class="foot2">${chase ? `你附近 ${st.radiusKm} 公里內，${spanTxt(span())}內沒有車會到。` : `你附近 ${st.radiusKm} 公里內，這個時段沒有垃圾車。`}可以到左上 ☰ 設定把半徑調大。</div>${chase ? '<button type="button" class="big2" data-toroute>改用推薦路線看別的時間</button>' : '<button type="button" class="big2" data-reslot>‹ 換時間</button>'}`;
         for (const x of G) {
-            if (!chase) h += (x.list.length > 1 ? `<h4><span></span><button type="button" data-cmp="${x.g}">在地圖上比較這 ${x.list.length} 條</button></h4>` : "") + (x.n < 3 ? `<div class="few">這個時段你附近只有 ${x.n} 條</div>` : "");
+            if (!chase) h += `<h4><button type="button" data-reslot>‹ 換時間</button>${x.list.length > 1 ? `<button type="button" data-cmp="${x.g}">在地圖上比較這 ${x.list.length} 條</button>` : ""}</h4>` + (x.n < 3 ? `<div class="few">這個時段你附近只有 ${x.n} 條</div>` : "");
             h += x.list.map(y => `<button type="button" class="it" data-sel="${esc(y.rt.id)}" data-my="${y.i}"><span class="t">${TL.fmt(y.t)}</span><span class="n">經過「${esc(y.rt.stops[y.i].name)}」<small>${y.lv ? '<b class="lvon">即時</b>・' : ""}離你 ${dkm(y.d)}・整條 ${y.rt.stops[0].start}–${y.rt.stops[y.rt.stops.length - 1].start}${y.rt.recycle_days.includes(wd) ? '・<b class="recw">♻ 資源回收</b>' : ""}</small></span><span class="pk">選這條</span></button>`).join("");
         }
         if (G.length) h += `<div class="foot2">時間是車到你最近那站的時間。只列離你 ${st.radiusKm} 公里內有站的路線（左上 ☰ 設定可調半徑）。目前有資料的區：${esc((DATA.districts || [ "左營區" ]).join("、"))}。</div>`;
@@ -3016,7 +3024,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             const l = (recoList()[0] || {}).list, n = nowReal();
             if (!l) return st.slot = null, openReco();
             if (st.tm === "now") st.wd = n.wd;
-            st.tm = "set";
+            st.tm = st.slot === "now" ? "now" : "set";
             st.hm = TL.fmt(Math.floor((st.slot === "now" ? n.min : l[0].t) / 10) * 10);
             syncTime();
             openReco();
@@ -3114,6 +3122,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
                 freeButtons();
             }
             if (c) return showCmp(c, true);
+            if (st.slot === "now") st.tm = "now";
             syncTime();
             draw();
             openReco();
@@ -3121,6 +3130,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         } else if (st.cmp) {
             st.cmp = null;
             hideSel();
+            if (st.slot === "now") st.tm = "now";
             syncTime();
             draw();
             openReco();
@@ -3558,7 +3568,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             }
         };
         const say = t => {
-            if (auto !== true) flash(t, 4e3);
+            if (auto !== true && st.mode === "find") flash(t, 4e3);
         };
         if (!navigator.geolocation) {
             locState("off");
@@ -3568,6 +3578,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
         }
         locState("busy");
         say("正在取得你的位置…");
+        setTimeout(() => {
+            if (seq === locSeq && st.locWait) panel("none");
+        }, 12e3);
         const ok = p => {
             if (seq !== locSeq) return;
             if ($("msg").textContent === "正在取得你的位置…") msg("");
