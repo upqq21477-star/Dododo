@@ -1544,9 +1544,6 @@ svg.leaflet-image-layer.leaflet-interactive path {
             gray: "#8c8c8c"
         }
     };
-    const SPANS = {
-        chase: 60
-    };
     const WDN = [ "", "一", "二", "三", "四", "五", "六", "日" ];
     const DATA_UPDATED = DATA.fetched ? Object.entries(DATA.fetched).map(([d, t]) => d + " " + t).join("、") : (DATA.converted_at || "").slice(0, 10);
     const $ = id => document.getElementById(id);
@@ -1585,8 +1582,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
         tm: sampleMode ? "set" : store.get("pick:tm") === "set" ? "set" : "now",
         wd: 2,
         hm: "17:00",
-        pts: TL.defaults(30),
-        freeMax: 30,
+        pts: TL.defaults(360),
+        freeMax: 360,
+        chaseMax: 30,
         radiusKm: 2,
         center: {
             lat: 22.6835,
@@ -1885,8 +1883,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
         return PALETTES[pal];
     }
     function span() {
-        return st.mode === "chase" ? SPANS.chase : st.freeMax;
+        return st.mode === "chase" ? st.chaseMax : st.mode === "route" ? 30 : st.freeMax;
     }
+    const spanTxt = v => v === 30 ? "半小時" : v >= 60 && v % 30 === 0 ? v / 60 + " 小時" : v + " 分";
     let lastDrawn = [];
     const DRIVEN = "#7b837f";
     function recGlow(ll, inC, w) {
@@ -2172,7 +2171,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         if (st.mode === "find") doneWarn(items.length + later, doneIn, wd, min, R);
         const parts = [], lp = livePill();
         if (lp) parts.push(lp);
-        const limT = lim === 30 ? "半小時" : lim >= 60 ? lim / 60 + " 小時" : lim + " 分";
+        const limT = spanTxt(lim);
         if (find) parts.push(items.length ? `${limT}內 <b>${items.length}</b> 條會到` : later ? `${limT}內沒有車，下一班 <b>${TL.fmt(min + soon)}</b>` : "今天沒有車要來了"); else if (!cmp) parts.push(`<b>${items.length}</b> 條還沒收完`);
         if (st.chkOnly) parts.unshift(`只看勾選的 ${st.chk.size} 條`);
         if (st.recOnly) parts.unshift("♻ 只看回收"), noRec && parts.push(`${noRec} 條今天沒收回收`);
@@ -2310,7 +2309,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             stops.push(`${TL.colorAt(r, p, pa)} ${i * 2.5}%`);
         }
         bar.style.background = `linear-gradient(90deg, ${stops.join(",")})`;
-        const mt = v => Math.round(v) + (v >= S ? "分" : "");
+        const mt = v => S > 90 ? +(v / 60).toFixed(1) + (v >= S ? "小時" : "") : Math.round(v) + (v >= S ? "分" : "");
         $("tkey").innerHTML = `<i style="background:linear-gradient(180deg, ${stops.join(",")})"></i><div>${[ 0, 1, 2, 3 ].map(k => `<span>${mt(S * k / 3)}</span>`).join("")}</div>`;
         tr.querySelectorAll(".thumb").forEach(t => t.remove());
         [ [ "a", "趕" ], [ "b", "中" ], [ "c", "慢" ] ].forEach(([k, lab]) => {
@@ -2327,7 +2326,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         });
         const lab = v => v >= 60 ? v % 60 ? (v / 60).toFixed(1) + " 小時" : v / 60 + " 小時" : Math.round(v) + " 分";
         $("ticks").innerHTML = `<span>0</span><span>趕 ${lab(p.a)}</span><span>中 ${lab(p.b)}</span><span>慢 ${lab(p.c)}</span><span>${lab(S)}</span>`;
-        $("spanLab").textContent = st.mode === "find" ? "還有多久到（拖三個點調顏色；最右邊的上限用 −／＋ 調）" : "還有多久到（拖三個點調顏色）";
+        $("spanLab").textContent = st.mode !== "route" ? "還有多久到（拖三個點調顏色；最右邊的上限用 −／＋ 調）" : "還有多久到（拖三個點調顏色）";
     }
     (function() {
         const tr = $("track");
@@ -2374,7 +2373,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     }
     function freeButtons() {
         let box = $("freeBox");
-        if (st.mode !== "find") {
+        if (st.mode === "route") {
             if (box) box.remove();
             return;
         }
@@ -2382,23 +2381,24 @@ svg.leaflet-image-layer.leaflet-interactive path {
             box = document.createElement("div");
             box.id = "freeBox";
             box.className = "radius";
-            box.innerHTML = `<span class="lab">找車顯示多久內</span><button class="btn-solid" type="button" id="fMinus">−</button><output id="fOut"></output><button class="btn-solid" type="button" id="fPlus">＋</button>`;
+            box.innerHTML = `<span class="lab" id="fLab"></span><button class="btn-solid" type="button" id="fMinus">−</button><output id="fOut"></output><button class="btn-solid" type="button" id="fPlus">＋</button>`;
             $("track").parentElement.after(box);
             const step = d => {
-                const steps = [ 30, 60, 90, 120, 180, 240, 360, 480, 600, 720 ];
-                let i = steps.indexOf(st.freeMax);
-                if (i < 0) i = 4;
+                const steps = st.mode === "chase" ? [ 30, 45, 60, 75, 90 ] : [ 30, 60, 90, 120, 180, 240, 360, 480, 600, 720 ];
+                let i = steps.indexOf(span());
+                if (i < 0) i = 0;
                 i = Math.max(0, Math.min(steps.length - 1, i + d));
                 setFree(steps[i]);
             };
             $("fMinus").onclick = () => step(-1);
             $("fPlus").onclick = () => step(1);
         }
-        $("fOut").textContent = st.freeMax >= 60 ? st.freeMax / 60 + " 小時" : st.freeMax + " 分";
+        $("fOut").textContent = spanTxt(span());
+        $("fLab").textContent = st.mode === "chase" ? "追車顯示多久內（最多 1.5 小時）" : "找車顯示多久內";
     }
     function setFree(v) {
-        const k = v / st.freeMax;
-        st.freeMax = v;
+        const k = v / span();
+        if (st.mode === "chase") st.chaseMax = v; else st.freeMax = v;
         st.pts = {
             span: v,
             a: st.pts.a * k,
@@ -2407,6 +2407,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         };
         freeButtons();
         draw();
+        if (!$("reco").hidden) openReco();
     }
     function drawLegend() {
         const pa = P(), sw = c => `<span class="sw" style="background:${c}"></span>`;
@@ -2417,7 +2418,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <div>${sw("#000")} 黑線：車到下一站</div>
     <div>黑虛線：車還在路上、不在畫的路線上，直線連到推估的下一站</div>
     <div>${sw(DRIVEN)} 灰線：車走過了（只有即時位置對得上路線時才畫）</div>
-    <div>黑圈白心：沒有即時位置，照時刻表推估車在這站</div>\n    <div>${sw(pa.darkred)} 深紅：比「趕」還急，馬上要到</div>\n    <div>${sw(pa.red)} 紅＝趕　${sw(pa.orange)} 橘＝中　${sw(pa.green)} 亮綠＝還久（最久就到亮綠，不會更深）</div>\n    \n    <div>找車只畫 ${st.freeMax >= 60 ? st.freeMax / 60 + " 小時" : st.freeMax + " 分"}內會到的站；收完的路線、沒在收的車都不畫</div>\n    <div><span class="sw" style="background:${pa.glow}"></span> 金邊：今天這條路線有收資源回收，車上的標誌也換成回收</div>\n    `;
+    <div>黑圈白心：沒有即時位置，照時刻表推估車在這站</div>\n    <div>${sw(pa.darkred)} 深紅：比「趕」還急，馬上要到</div>\n    <div>${sw(pa.red)} 紅＝趕　${sw(pa.orange)} 橘＝中　${sw(pa.green)} 亮綠＝還久（最久就到亮綠，不會更深）</div>\n    \n    <div>地圖只畫 ${spanTxt(span())}內會到的站；收完的路線、沒在收的車都不畫</div>\n    <div><span class="sw" style="background:${pa.glow}"></span> 金邊：今天這條路線有收資源回收，車上的標誌也換成回收</div>\n    `;
         $("foot").innerHTML = `車的位置是市府公開的即時資料（每分鐘讀一次，可能晚一兩分鐘，也可能沒回報）；到站時間是用時刻表加上車子目前快慢推估。讀不到時只照預定時刻推算。依公告時刻表，假日或停收以環保局公告為準。資料更新日期：${DATA_UPDATED}。<br>\n    清運資料：高雄市政府環境保護局 清潔車便民查詢系統（各站時刻、座標、一週班表）；即時位置：高雄市政府環境保護局「垃圾車及資源回收車動態資訊」（政府資料開放授權條款第 1 版）；地圖、地標：© OpenStreetMap 貢獻者；站和站之間的道路由 OSRM 路線規劃推算，不是官方路線。你的位置只在這個網頁裡用，不送出、不存（看地圖時，地圖服務會知道你在看哪一塊；輸入的搜尋字會送去開放地圖搜尋；你設的位置當導航起點時，按下導航會把那個位置交給 Google 地圖；搜尋的字、你的位置、你選的找車／追車都不存手機，重新整理就忘；手機裡只存便利商店、地標和道路形狀的暫存，讓地圖開得快）。<br>\n    目前有的區：${(DATA.districts || [ "左營區" ]).join("、")}；每站收運日照市府查詢系統的一週班表。<br><button class="btn" type="button" id="wipe">清除這支手機存的資料</button>`;
         $("wipe").onclick = () => {
             try {
@@ -2817,7 +2818,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
                 const ts = TL.stopTimes(rt), s = stateFor(rt, min, wd);
                 lv = s.live;
                 if (s.done || !lv && min > ts[ts.length - 1]) continue;
-                if (s.stops[near.i].t - min > SPANS.chase) continue;
+                if (s.stops[near.i].t - min > span()) continue;
             }
             const t = TL.stopTimes(rt)[near.i] + (lv ? Math.round(lv.delay) : 0), g = Math.floor(t % 1440 / 120);
             if (!groups.has(g)) groups.set(g, []);
@@ -2879,14 +2880,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
             return;
         }
         const {wd: wd} = nowParts(), G = recoList(), chase = st.mode === "chase";
-        let h = `<div class="rhd"><b>${chase ? "追車：一小時內會到的" : "推薦路線・週" + WDN[wd]}</b><span class="lab">${st.chkOnly ? `只列你勾選的 ${st.chk.size} 條` : "每段挑最近 3 條，照時間排"}</span>${foldBtn("reco")}<button type="button" class="rx" data-rx aria-label="關閉列表">×</button></div>\n  <div class="pos"><span>📍 你的位置：${esc(st.centerLabel)}</span><button type="button" data-pos>換位置</button></div>`;
+        let h = `<div class="rhd"><b>${chase ? `追車：${spanTxt(span())}內會到的` : "推薦路線・週" + WDN[wd]}</b><span class="lab">${st.chkOnly ? `只列你勾選的 ${st.chk.size} 條` : "每段挑最近 3 條，照時間排"}</span>${foldBtn("reco")}<button type="button" class="rx" data-rx aria-label="關閉列表">×</button></div>\n  <div class="pos"><span>📍 你的位置：${esc(st.centerLabel)}</span><button type="button" data-pos>換位置</button></div>`;
         if (!chase) h += `<div class="wdrow" role="group" aria-label="星期">${[ 1, 2, 3, 4, 5, 6, 7 ].map(d => `<button type="button" data-rwd="${d}" aria-pressed="${d === wd}" aria-label="星期${WDN[d]}">${WDN[d]}</button>`).join("")}</div>`;
-        if (!G.length) h += `<div class="foot2">${chase ? `你附近 ${st.radiusKm} 公里內，一小時內沒有車會到。` : `你附近 ${st.radiusKm} 公里內，這天沒有垃圾車。`}可以到左上 ☰ 設定把半徑調大。</div>${chase ? '<button type="button" class="big2" data-toroute>改用推薦路線看別的時間</button>' : ""}`;
+        if (!G.length) h += `<div class="foot2">${chase ? `你附近 ${st.radiusKm} 公里內，${spanTxt(span())}內沒有車會到。` : `你附近 ${st.radiusKm} 公里內，這天沒有垃圾車。`}可以到左上 ☰ 設定把半徑調大。</div>${chase ? '<button type="button" class="big2" data-toroute>改用推薦路線看別的時間</button>' : ""}`;
         for (const x of G) {
             h += `<h4><span>${x.g * 2}–${x.g * 2 + 2} 點</span>${x.list.length > 1 ? `<button type="button" data-cmp="${x.g}">在地圖上比較這 ${x.list.length} 條</button>` : ""}</h4>` + (x.n < 3 ? `<div class="few">這個時段你附近只有 ${x.n} 條</div>` : "");
             h += x.list.map(y => `<button type="button" class="it" data-sel="${esc(y.rt.id)}" data-my="${y.i}"><span class="t">${TL.fmt(y.t)}</span><span class="n">經過「${esc(y.rt.stops[y.i].name)}」<small>${y.lv ? '<b class="lvon">即時</b>・' : ""}離你 ${dkm(y.d)}・整條 ${y.rt.stops[0].start}–${y.rt.stops[y.rt.stops.length - 1].start}${y.rt.recycle_days.includes(wd) ? '・<b class="recw">♻ 資源回收</b>' : ""}</small></span><span class="pk">選這條</span></button>`).join("");
         }
-        if (G.length) h += `<div class="foot2">時間是車到你最近那站的時間。沒列出的時段，${chase ? "一小時內沒有車會到你附近" : "你附近沒有車"}。只列離你 ${st.radiusKm} 公里內有站的路線（左上 ☰ 設定可調半徑）。目前有資料的區：${esc((DATA.districts || [ "左營區" ]).join("、"))}。</div>`;
+        if (G.length) h += `<div class="foot2">時間是車到你最近那站的時間。沒列出的時段，${chase ? spanTxt(span()) + "內沒有車會到你附近" : "你附近沒有車"}。只列離你 ${st.radiusKm} 公里內有站的路線（左上 ☰ 設定可調半徑）。目前有資料的區：${esc((DATA.districts || [ "左營區" ]).join("、"))}。</div>`;
         box.innerHTML = h;
         box.hidden = false;
         box.scrollTop = 0;
