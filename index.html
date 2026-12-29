@@ -277,6 +277,16 @@ body.selon .recst svg{width:26px;height:26px}
 .res.folded{max-height:46px;overflow:hidden}
 .res .rh span{flex:1}
 .res .rh .fold{min-height:36px;width:auto;font-size:13px;color:var(--ink)}
+.livetr{position:relative;display:inline-block;transform:translate(-50%,-70%);filter:drop-shadow(0 1px 2px rgba(0,0,0,.55));text-align:center;line-height:1}
+.livetr .tsv{width:38px;vertical-align:0;display:block;margin:0 auto}
+.livetr small,.truckic small{display:inline-block;margin-top:1px;background:#111;color:#fff;border-radius:7px;padding:2px 5px;font:700 11px var(--font);white-space:nowrap}
+.livetr i{position:absolute;left:-8px;top:-8px;width:18px;height:18px;border-radius:50%;border:2px solid #fff;color:#fff;font:700 12px/18px var(--font)}
+.livetr.idle{opacity:.5}
+.livetr.idle small{background:#5f6b66}
+.truckic.guess{opacity:.6}
+.truckic small{display:table;margin:2px auto 0;background:#5f6b66}
+.lvline{font-size:13px;color:var(--muted);margin:4px 0}
+.lvon{color:#1e8e3e}.lvoff{color:#b45309}
 .stt{display:inline-block;transform:translate(7px,-50%);font:800 12px var(--num);color:#fff;white-space:nowrap;text-shadow:1.5px 0 0 var(--c),-1.5px 0 0 var(--c),0 1.5px 0 var(--c),0 -1.5px 0 var(--c),1px 1px 0 var(--c),-1px -1px 0 var(--c),1px -1px 0 var(--c),-1px 1px 0 var(--c),0 0 3px var(--c)}
 .tbar .rail svg{position:absolute;inset:0;overflow:visible}
 .recflow{animation:recflow 1.1s linear infinite}
@@ -988,6 +998,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <div class="ticks" id="ticks"></div>
   </div>
   <div class="sec">
+    <div class="lab">即時位置</div>
+    <div class="foot" id="liveInfo"></div>
+    <button type="button" class="recbtn" id="liveRetry">重新讀取即時位置</button>
+  </div>
+  <div class="sec">
     <div class="radius"><span class="lab">半徑</span><input id="rad" type="range" min="0.5" max="5" step="0.5" value="2" aria-label="半徑（公里）"><output id="radOut">2 公里</output></div>
   </div>
   <div class="sec">
@@ -1331,7 +1346,133 @@ svg.leaflet-image-layer.leaflet-interactive path {
         }
         return best;
     }
+    function parseLive(j) {
+        const rows = Array.isArray(j) ? j : j && (j.data || j.Data) || [], out = new Map;
+        if (!Array.isArray(rows)) return out;
+        for (const r of rows) {
+            const car = String(r.car || r.Car || "").trim().toUpperCase();
+            let lng = +(r.x ?? r.X ?? r.lng), lat = +(r.y ?? r.Y ?? r.lat);
+            if (lat > lng) [lat, lng] = [ lng, lat ];
+            const m = /(\d{4})\D?(\d\d)\D?(\d\d)\D?(\d\d)\D?(\d\d)\D?(\d\d)/.exec(String(r.time || r.Time || ""));
+            if (!car || !m || !(lat > 22 && lat < 23.6 && lng > 119.8 && lng < 121.2)) continue;
+            const ts = Date.UTC(+m[1], m[2] - 1, +m[3], +m[4] - 8, +m[5], +m[6]);
+            const old = out.get(car);
+            if (!old || ts > old.ts) out.set(car, {
+                car: car,
+                ts: ts,
+                lat: lat,
+                lng: lng,
+                loc: String(r.location || r.Location || "")
+            });
+        }
+        return out;
+    }
+    const AT_M = 45;
+    function onLeg(ll, lat, lng) {
+        const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110600;
+        let best = null, len = 0;
+        const cum = [ 0 ];
+        for (let i = 1; i < ll.length; i++) cum.push(len += Math.hypot((ll[i][1] - ll[i - 1][1]) * kx, (ll[i][0] - ll[i - 1][0]) * ky));
+        for (let i = 1; i < ll.length; i++) {
+            const ax = (ll[i - 1][1] - lng) * kx, ay = (ll[i - 1][0] - lat) * ky, dx = (ll[i][1] - ll[i - 1][1]) * kx, dy = (ll[i][0] - ll[i - 1][0]) * ky;
+            const L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0, d = Math.hypot(ax + u * dx, ay + u * dy);
+            if (!best || d < best.d - 1) best = {
+                d: d,
+                seg: i,
+                q: [ ll[i - 1][0] + u * (ll[i][0] - ll[i - 1][0]), ll[i - 1][1] + u * (ll[i][1] - ll[i - 1][1]) ],
+                f: len ? (cum[i - 1] + u * Math.sqrt(L2)) / len : 0
+            };
+        }
+        return best;
+    }
+    function liveMatch(route, legs, fix, min, prev, maxM) {
+        const pts = route.stops.map((s, i) => ({
+            s: s,
+            i: i
+        })).filter(x => x.s.lat != null), ts = stopTimes(route);
+        const te = route.stops.map((s, i) => ts[i] + Math.max(0, Math.min(30, toMin(s.end || s.start) - toMin(s.start))));
+        const n = pts.length;
+        if (n < 2) return null;
+        const early = min < ts[pts[0].i] - 3, lim = maxM || (legs ? 120 : 200);
+        let best = null;
+        for (let k = 1; k < n; k++) {
+            if (early && k > 1) break;
+            const A = pts[k - 1], B = pts[k], ll = legs && legs[k - 1] || [ [ A.s.lat, A.s.lng ], [ B.s.lat, B.s.lng ] ];
+            const h = onLeg(ll, fix.lat, fix.lng);
+            if (!h || h.d > lim) continue;
+            const dA = dist(fix.lat, fix.lng, A.s.lat, A.s.lng), dB = dist(fix.lat, fix.lng, B.s.lat, B.s.lng);
+            const at = dA <= AT_M && h.f <= .5 ? A.i : dB <= AT_M && h.f >= .5 ? B.i : null;
+            let delay;
+            if (at != null) delay = min < ts[at] ? at === pts[0].i ? 0 : min - ts[at] : min > te[at] ? min - te[at] : 0; else {
+                const t0 = Math.min(te[A.i], ts[B.i]);
+                delay = min - (t0 + (ts[B.i] - t0) * h.f);
+            }
+            if (early && at !== pts[0].i) continue;
+            if (delay < -12 || delay > 45) continue;
+            const back = prev && prev.id === route.id ? Math.max(0, prev.k - k) : 0;
+            const score = h.d + 4 * Math.abs(delay) + 60 * back;
+            if (!best || score < best.score) best = {
+                id: route.id,
+                k: k,
+                seg: h.seg,
+                q: h.q,
+                f: h.f,
+                d: h.d,
+                at: at,
+                delay: delay,
+                score: score,
+                next: at === B.i ? k + 1 < n ? pts[k + 1].i : null : B.i
+            };
+        }
+        return best;
+    }
+    function liveLoose(route, fix, min) {
+        const pts = route.stops.map((s, i) => ({
+            s: s,
+            i: i
+        })).filter(x => x.s.lat != null), ts = stopTimes(route);
+        if (!pts.length) return null;
+        let k = -1;
+        if (min >= ts[pts[0].i] - 10 && min <= ts[pts[0].i] + 10) k = 0; else for (let j = 1; j < pts.length; j++) {
+            const A = pts[j - 1], B = pts[j], t0 = ts[A.i] + Math.max(0, toMin(A.s.end || A.s.start) - toMin(A.s.start));
+            if (ts[B.i] - t0 >= 8 && min > t0 && min <= ts[B.i] + 10) k = j;
+        }
+        if (k < 0 || dist(fix.lat, fix.lng, pts[k].s.lat, pts[k].s.lng) > 5e3) return null;
+        return {
+            id: route.id,
+            loose: true,
+            k: k,
+            at: null,
+            next: pts[k].i,
+            delay: 0,
+            score: 1e3 + Math.abs(min - ts[pts[k].i])
+        };
+    }
+    function liveState(state, m, min) {
+        const off = i => i != null && state.stops[i] && state.stops[i].off;
+        if (off(m.at)) m.at = null;
+        while (off(m.next)) m.next = m.next + 1 < state.stops.length ? m.next + 1 : null;
+        if (m.at == null && m.next == null) return state;
+        const cur = m.at != null ? m.at : m.next;
+        state.stops.forEach(s => {
+            s.t += m.delay;
+            s.r = s.t - min;
+            s.past = s.i < cur || s.off;
+        });
+        state.stops[cur].past = false;
+        state.black = cur;
+        state.done = false;
+        state.hint = "";
+        state.lastPast = cur - 1;
+        state.live = m;
+        return state;
+    }
     const api = {
+        parseLive: parseLive,
+        onLeg: onLeg,
+        liveMatch: liveMatch,
+        liveLoose: liveLoose,
+        liveState: liveState,
         toMin: toMin,
         fmt: fmt,
         stopTimes: stopTimes,
@@ -1430,6 +1571,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     try {
         for (const k of Object.keys(localStorage)) if (/^(pick:|nav:)/.test(k)) localStorage.removeItem(k);
     } catch (e) {}
+    const clock = () => Date.now();
     const hashPal = (location.hash || "").replace("#", "");
     const sampleMode = hashPal === "demo" || /claude/.test(location.hostname) || location.protocol === "file:" || function() {
         try {
@@ -1484,7 +1626,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         if (!st.cmp && !st.sel) return;
         if (map.getZoom() < 15) return;
         const used = [], hit = b => used.some(u => b.x < u.x + u.w && u.x < b.x + b.w && b.y < u.y + u.h && u.y < b.y + b.h);
-        document.querySelectorAll(".cmpic,.meic,.truckic,.recst").forEach(e => {
+        document.querySelectorAll(".cmpic,.meic,.truckic,.livetr,.recst").forEach(e => {
             const r = e.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect();
             used.push({
                 x: r.left - m.left - 2,
@@ -1539,11 +1681,188 @@ svg.leaflet-image-layer.leaflet-interactive path {
             wd: st.wd,
             min: TL.toMin(st.hm)
         };
-        const d = new Date;
+        const d = new Date(clock() + 288e5);
         return {
-            wd: (d.getDay() + 6) % 7 + 1,
-            min: d.getHours() * 60 + d.getMinutes()
+            wd: (d.getUTCDay() + 6) % 7 + 1,
+            min: d.getUTCHours() * 60 + d.getUTCMinutes()
         };
+    }
+    const LIVE_URL = "https://openapi.kcg.gov.tw/Api/Service/Get/aaf4ce4b-4ca8-43de-bfaf-6dc97e89cac0";
+    const LIVE = {
+        fix: new Map,
+        match: new Map,
+        prog: new Map,
+        nextAt: 0,
+        busy: false,
+        okAt: 0,
+        fails: 0,
+        why: "",
+        dirty: true
+    };
+    const FRESH = 180, OLD = 600;
+    const PLATES = new Set(DATA.routes.filter(r => r.plate).map(r => r.area));
+    const liveWant = () => st.tm === "now" && PLATES.size > 0;
+    const ageOf = f => Math.max(0, (clock() - f.ts) / 1e3);
+    const ageTxt = s => s < 60 ? Math.round(s) + " 秒前" : Math.floor(s / 60) + " 分前";
+    const hms = ms => new Date(ms + 288e5).toISOString().slice(11, 19);
+    const roadPts = rt => rt.stops.map((s, i) => ({
+        s: s,
+        i: i
+    })).filter(x => x.s.lat != null);
+    function liveMatches() {
+        if (!liveWant()) return LIVE.none || (LIVE.none = new Map);
+        const {wd: wd} = nowParts();
+        if (!LIVE.dirty) return LIVE.match;
+        LIVE.dirty = false;
+        LIVE.match = new Map;
+        for (const car of PLATES) {
+            const f = LIVE.fix.get(car);
+            if (!f || ageOf(f) > FRESH) continue;
+            const at = (f.ts + 288e5) / 6e4 % 1440;
+            let best = null;
+            for (const rt of DATA.routes) {
+                if (rt.area !== car || !runsOn(rt, wd)) continue;
+                const ts = TL.stopTimes(rt);
+                if (at < ts[0] - 20 || at > ts[ts.length - 1] + 45) continue;
+                loadRoad(rt, roadPts(rt));
+                const m = TL.liveMatch(rt, ROADS[rt.id], f, at, LIVE.prog.get(car)) || TL.liveLoose(rt, f, at);
+                if (m && (!best || m.score < best.score)) best = m;
+            }
+            if (best) {
+                best.fix = f;
+                LIVE.match.set(car, best);
+                if (!best.loose) LIVE.prog.set(car, best);
+            }
+        }
+        return LIVE.match;
+    }
+    function stateFor(rt, min, wd) {
+        const s = TL.routeState(rt, min, wd, DATA.garbage_days);
+        if (!liveWant() || !s.runsToday || !rt.plate) return s;
+        const m = liveMatches().get(rt.area);
+        if (m && m.id === rt.id) return TL.liveState(s, m, min);
+        const f = LIVE.fix.get(rt.area), fresh = f && ageOf(f) <= FRESH;
+        if (m) {
+            const o = DATA.routes.find(r => r.id === m.id);
+            if (TL.toMin(o.stops[0].start) > TL.toMin(rt.stops[0].start)) {
+                s.done = true;
+                s.black = null;
+                s.stops.forEach(x => x.past = true);
+            }
+        }
+        s.est = !s.done && s.black != null ? m ? "這台車現在在跑另一趟" : fresh ? "車有回報位置，但不在這條路線上" : f && ageOf(f) <= OLD ? "這台車的位置超過 3 分鐘沒更新" : LIVE.okAt ? "這台車現在沒有回報位置" : "還沒讀到即時位置" : "";
+        return s;
+    }
+    async function liveFetch() {
+        if (LIVE.busy) return;
+        LIVE.busy = true;
+        const ac = new AbortController, to = setTimeout(() => ac.abort(), 15e3);
+        try {
+            const r = await fetch(LIVE_URL, {
+                credentials: "omit",
+                cache: "no-store",
+                referrerPolicy: "no-referrer",
+                signal: ac.signal
+            });
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            const got = TL.parseLive(await r.json());
+            if (!got.size) throw new Error("沒有資料");
+            LIVE.fix = got;
+            LIVE.okAt = clock();
+            LIVE.fails = 0;
+            LIVE.why = "";
+        } catch (e) {
+            LIVE.fails++;
+            const m = e && e.message || "";
+            LIVE.why = !navigator.onLine ? "手機沒有網路" : /^HTTP|沒有資料/.test(m) ? "市府資料暫時不正常（" + m + "）" : ac.signal.aborted ? "市府主機太久沒回應" : "";
+            if (!LIVE.why) {
+                const a2 = new AbortController, t2 = setTimeout(() => a2.abort(), 8e3);
+                LIVE.why = await fetch(LIVE_URL, {
+                    mode: "no-cors",
+                    cache: "no-store",
+                    credentials: "omit",
+                    signal: a2.signal
+                }).then(() => "市府主機有回應，但不讓網頁讀（代碼 A）", () => "連不到市府主機（代碼 B）；人在國外也會這樣");
+                clearTimeout(t2);
+            }
+        } finally {
+            clearTimeout(to);
+            LIVE.busy = false;
+            LIVE.dirty = true;
+            LIVE.nextAt = clock() + (LIVE.fails > 3 ? 3e5 : 6e4);
+            if (liveWant()) draw();
+            liveInfo();
+        }
+    }
+    function liveTick() {
+        if (liveWant() && !document.hidden && !LIVE.busy && clock() >= LIVE.nextAt) liveFetch();
+        document.querySelectorAll("[data-livets]").forEach(e => {
+            e.textContent = ageTxt(Math.max(0, (clock() - e.dataset.livets) / 1e3));
+        });
+    }
+    function liveNum() {
+        let n = 0;
+        for (const c of PLATES) {
+            const f = LIVE.fix.get(c);
+            if (f && ageOf(f) <= FRESH) n++;
+        }
+        return n;
+    }
+    function livePill() {
+        if (!liveWant()) return "";
+        if (LIVE.okAt && clock() - LIVE.okAt < FRESH * 1e3) return `<b class="lvon">●</b> 即時 ${liveNum()} 台`;
+        return LIVE.fails ? `<b class="lvoff">●</b> 沒有即時位置，照時刻表推估` : "正在讀即時位置…";
+    }
+    function liveInfo() {
+        const e = $("liveInfo");
+        if (!e) return;
+        e.innerHTML = !liveWant() ? "只有時間選「現在」時才讀即時位置。" : (LIVE.okAt ? `上次讀到：${hms(LIVE.okAt)}，左營的車有 ${liveNum()}／${PLATES.size} 台在回報。` : "還沒讀到過。") + (LIVE.fails ? `<br>讀不到的原因：${esc(LIVE.why)}。失敗 ${LIVE.fails} 次，會自己再試。` : "") + `<br>每分鐘讀一次市府公開資料；超過 3 分鐘沒更新的位置不當即時。`;
+    }
+    function truckMark(f, cls, html, onTap) {
+        const mk = L.marker([ f.lat, f.lng ], {
+            icon: L.divIcon({
+                className: "",
+                html: `<span class="livetr ${cls}">${html}<small data-livets="${f.ts}">${ageTxt(ageOf(f))}</small></span>`,
+                iconSize: [ 0, 0 ]
+            }),
+            title: f.car,
+            keyboard: false,
+            zIndexOffset: 950
+        });
+        if (onTap) mk.on("click", e => {
+            L.DomEvent.stopPropagation(e);
+            onTap(e);
+        });
+        mk.addTo(routeLayer);
+    }
+    function drawTrucks(items) {
+        if (!liveWant()) return;
+        const M = liveMatches(), sel = st.sel && DATA.routes.find(r => r.id === st.sel);
+        for (const car of PLATES) {
+            const f = LIVE.fix.get(car);
+            if (!f || ageOf(f) > OLD) continue;
+            if (sel && sel.area !== car) continue;
+            const m = M.get(car), it = m && items.find(x => x.rt.id === m.id);
+            if (st.cmp) {
+                const k = m ? st.cmp.list.findIndex(x => x.id === m.id) : -1;
+                if (k < 0) continue;
+                truckMark(f, "", TRUCK + `<i style="background:${CMPC[k]}">${k + 1}</i>`);
+                continue;
+            }
+            if (!sel && (st.chkOnly || st.recOnly) && !it) continue;
+            const old = ageOf(f) > FRESH;
+            truckMark(f, old || !m ? "idle" : "", it && it.state.recycleToday ? TRUCKR : TRUCK, sel ? null : e => {
+                if (it) return openRoute(it, e.latlng);
+                flash(`${car}：${old ? "這是 " + ageTxt(ageOf(f)) + "的位置" : m ? "正在跑的那趟不在你的範圍內" : "現在不在收運路線上"}${f.loc ? "（" + f.loc + "）" : ""}`, 5e3);
+            });
+        }
+    }
+    const lateTxt = d => Math.abs(d) < 1.5 ? "跟時刻表差不多" : d > 0 ? `比時刻表慢約 ${Math.round(d)} 分` : `比時刻表快約 ${Math.round(-d)} 分`;
+    function liveLine(state) {
+        if (!liveWant()) return "";
+        if (state.live && state.live.loose) return `<div class="lvline"><b class="lvon">●</b> 即時位置・<span data-livets="${state.live.fix.ts}">${ageTxt(ageOf(state.live.fix))}</span>・車不在畫的路線上，下一站照時刻表推估（黑虛線是直線，不是它走的路）</div>`;
+        if (state.live) return `<div class="lvline"><b class="lvon">●</b> 即時位置・<span data-livets="${state.live.fix.ts}">${ageTxt(ageOf(state.live.fix))}</span>・${lateTxt(state.live.delay)}</div>`;
+        return state.est ? `<div class="lvline"><b class="lvoff">●</b> 照時刻表推估，不是即時：${state.est}</div>` : "";
     }
     function msg(t) {
         const m = $("msg");
@@ -1563,6 +1882,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         return st.mode === "chase" ? SPANS.chase : st.freeMax;
     }
     let lastDrawn = [];
+    const DRIVEN = "#7b837f";
     function recGlow(ll, inC) {
         L.polyline(ll, {
             color: P().glow,
@@ -1585,6 +1905,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         routeLayer.clearLayers();
         lastDrawn = [];
         cmpLabs = [];
+        LIVE.dirty = true;
         const {wd: wd, min: min} = nowParts(), p = st.pts, pa = P(), R = st.radiusKm * 1e3, sel = st.sel, cmp = st.cmp;
         const items = [];
         let doneIn = 0, noRun = 0, noRec = 0, selOff = false;
@@ -1598,7 +1919,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             })).filter(x => x.s.lat != null);
             const inside = sel || cmp ? pts.map(() => true) : pts.map(x => TL.dist(st.center.lat, st.center.lng, x.s.lat, x.s.lng) <= R);
             if (!inside.some(Boolean)) continue;
-            const state = TL.routeState(rt, min, wd, DATA.garbage_days);
+            const state = stateFor(rt, min, wd);
             if (!state.runsToday) {
                 noRun++;
                 if (sel) selOff = true;
@@ -1612,7 +1933,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
                 noRec++;
                 continue;
             }
-            const colorOf = i => i === state.black ? pa.black : TL.colorAt(state.stops[i].r, p, pa);
+            const colorOf = i => i === state.black ? state.est ? pa.darkred : pa.black : TL.colorAt(state.stops[i].r, p, pa);
             const urgency = Math.min(...state.stops.filter(s => !s.past).map(s => s.r), 1e9);
             items.push({
                 rt: rt,
@@ -1632,11 +1953,46 @@ svg.leaflet-image-layer.leaflet-interactive path {
         }
         items.sort((a, b) => b.urgency - a.urgency);
         for (const it of items) {
-            const {rt: rt, pts: pts, inside: inside, state: state, colorOf: colorOf} = it, segs = [];
+            const {rt: rt, pts: pts, inside: inside, state: state, colorOf: colorOf} = it, segs = [], lv = state.live;
+            const ink = (ll, black, inC, k) => {
+                if (ll.length < 2) return;
+                const w = sel ? 7 : cmp ? 5 : 5;
+                if (!cmp) L.polyline(ll, {
+                    color: "#fff",
+                    weight: w + 4,
+                    opacity: inC ? .9 : .5,
+                    interactive: false
+                }).addTo(routeLayer);
+                const line = L.polyline(ll, {
+                    color: black ? "#000" : DRIVEN,
+                    weight: black ? w + 1 : w - 1,
+                    opacity: inC ? 1 : .55,
+                    className: black ? "lv-next" : "lv-done",
+                    interactive: !sel && !cmp
+                });
+                if (!sel && !cmp) line.on("click", e => onLineClick(e, it));
+                line.addTo(routeLayer);
+                segs.push(ll);
+            };
             for (let k = 1; k < pts.length; k++) {
                 const A = pts[k - 1], B = pts[k], sb = state.stops[B.i];
                 const thru = x => x.off && x.r >= 0;
                 const road = ROADS[rt.id], ll = road && road[k - 1] || [ [ A.s.lat, A.s.lng ], [ B.s.lat, B.s.lng ] ];
+                if (lv && (k <= lv.k || lv.next != null && B.i <= lv.next)) {
+                    const inL = inside[k - 1] || inside[k];
+                    if (lv.loose && k === lv.k) continue;
+                    if (cmp) L.polyline(ll, {
+                        color: cmpCol(rt.id),
+                        weight: 12,
+                        opacity: .5,
+                        interactive: false
+                    }).addTo(routeLayer);
+                    if (k < lv.k || lv.at === B.i) ink(ll, false, inL, k); else if (k > lv.k) ink(ll, true, inL, k); else {
+                        ink(ll.slice(0, lv.seg).concat([ lv.q ]), false, inL, k);
+                        ink([ lv.q ].concat(ll.slice(lv.seg)), true, inL, k);
+                    }
+                    continue;
+                }
                 if (cmp) {
                     const ps = sb.past && !thru(sb), cc = ps ? null : colorOf(B.i);
                     L.polyline(ll, {
@@ -1684,6 +2040,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
                 if (!sel) line.on("click", e => onLineClick(e, it));
                 line.addTo(routeLayer);
                 segs.push(ll);
+            }
+            if (lv && lv.loose) {
+                const nx = rt.stops[lv.next];
+                L.polyline([ [ lv.fix.lat, lv.fix.lng ], [ nx.lat, nx.lng ] ], {
+                    color: "#000",
+                    weight: 3,
+                    dashArray: "2 8",
+                    className: "lv-guess",
+                    interactive: false
+                }).addTo(routeLayer);
             }
             pts.forEach((x, k) => {
                 const s = state.stops[x.i];
@@ -1735,11 +2101,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
                     return;
                 }
                 const isB = x.i === state.black, c0 = colorOf(x.i), far = c0 === null && !sel, c = c0 === null ? SELFAR : c0;
-                if (sel && isB) {
+                if (sel && isB && !lv) {
                     L.marker([ x.s.lat, x.s.lng ], {
                         icon: L.divIcon({
                             className: "",
-                            html: `<span class="truckic" aria-hidden="true">${state.recycleToday ? TRUCKR : TRUCK}</span>`,
+                            html: `<span class="truckic${state.est ? " guess" : ""}" aria-hidden="true">${state.recycleToday ? TRUCKR : TRUCK}${state.est ? "<small>推估</small>" : ""}</span>`,
                             iconSize: [ 0, 0 ]
                         }),
                         interactive: false,
@@ -1750,9 +2116,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
                 }
                 const mk = L.circleMarker([ x.s.lat, x.s.lng ], {
                     radius: isB ? 9 : far ? 3 : 5,
-                    color: isB ? "#fff" : far ? pa.gray : "#fff",
+                    color: isB ? state.est ? pa.black : "#fff" : far ? pa.gray : "#fff",
                     weight: isB ? 3 : 1.5,
-                    fillColor: isB ? pa.black : far ? pa.gray : c,
+                    fillColor: isB ? state.est ? "#fff" : pa.black : far ? pa.gray : c,
                     fillOpacity: inside[k] ? 1 : .4
                 });
                 if (!sel) mk.on("click", e => {
@@ -1803,8 +2169,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
             });
             loadRoad(rt, pts);
         }
+        drawTrucks(items);
         if (st.mode === "find") doneWarn(items.length, doneIn, wd, min, R);
-        const parts = [];
+        const parts = [], lp = livePill();
+        if (lp) parts.push(lp);
         parts.push(`圈內 <b>${items.length}</b> 條還沒收完`);
         if (doneIn) parts.push(`${doneIn} 條已收完`);
         if (noRun) parts.push(`${noRun} 條今天沒有收`);
@@ -1824,7 +2192,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     function doneWarn(left, doneIn, wd, min, R) {
         if (st.tm !== "now" || left > 0 || doneIn === 0) return;
         if (!st.originKind && !st.locDone) return;
-        const d = new Date, key = d.toDateString() + "|" + st.center.lat.toFixed(3) + "," + st.center.lng.toFixed(3) + "|" + st.radiusKm;
+        const key = new Date(clock() + 288e5).toISOString().slice(0, 10) + "|" + st.center.lat.toFixed(3) + "," + st.center.lng.toFixed(3) + "|" + st.radiusKm;
         if (warned.has(key) || $("doneWarn")) return;
         const rts = DATA.routes.filter(rt => rt.stops.some(s => s.lat != null && TL.dist(st.center.lat, st.center.lng, s.lat, s.lng) <= R));
         const nx = TL.earliestNext(rts, wd, DATA.garbage_days);
@@ -1856,7 +2224,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             b.className = "btn";
             b.style.display = "block";
             b.style.padding = "6px 0";
-            b.textContent = routeName(h.rt) + (h.state.black != null ? "（車可能在這附近）" : `（還有 ${Math.round(h.urgency)} 分）`);
+            b.textContent = routeName(h.rt) + (h.state.live ? "（有即時位置）" : h.state.black != null ? "（車可能在這附近）" : `（還有 ${Math.round(h.urgency)} 分）`);
             b.onclick = () => openRoute(h, e.latlng);
             box.appendChild(b);
         });
@@ -1887,13 +2255,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
         const rec = rt.recycle_days.length ? `回收日：週${rt.recycle_days.map(d => WDN[d]).join("、")}` : "";
         const on = st.chk.has(rt.id);
         let html = `<h3>${routeName(rt)}<button type="button" class="chkb" data-chk aria-pressed="${on}" aria-label="勾選這條路線"><i>${on ? "✓" : ""}</i>勾選</button></h3><div class="tags"><span class="tag">${kinds}</span>${rec ? `<span class="tag">${rec}</span>` : ""}</div>`;
+        html += liveLine(state);
         if (state.hint) html += `<div class="hint">${state.hint}</div>`;
         const nPast = state.stops.filter(x => x.past && !x.off).length;
         if (nPast) html += `<button type="button" class="pastbtn" data-past>已過 ${nPast} 站 ▾</button>`;
         html += `<div class="tt">`;
         rt.stops.forEach((s, i) => {
             const x = state.stops[i], c = colorOf(i), inC = s.lat != null && TL.dist(st.center.lat, st.center.lng, s.lat, s.lng) <= R;
-            const left = x.off ? "今天不收" : x.past ? "已過" : i === state.black ? "車可能在這" : `還有 ${Math.round(x.r)} 分`;
+            const left = x.off ? "今天不收" : x.past ? "已過" : i === state.black ? state.live ? state.live.at === i ? "車在這" : "下一站" : "車可能在這" : `還有 ${Math.round(x.r)} 分`;
             html += `<div class="${x.past && !x.off ? "past" : ""}" ${x.past && !x.off ? "hidden" : ""}><span class="t">${s.start}</span><span><span class="dot" style="background:${x.past ? "transparent" : c || pa.gray}"></span>${esc(s.name)}${inC ? ' <span class="in">圈內</span>' : ""}${s.lat == null ? ' <span class="in">（沒有座標）</span>' : s.approx ? ' <span class="in">（位置推估）</span>' : ""}</span><span class="lab">${left}</span></div>`;
         });
         html += `</div>`;
@@ -2044,8 +2413,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
         $("legend").innerHTML = `${sw(pa.black)}${sw(pa.darkred)}${sw(pa.red)}${sw(pa.orange)}${sw(pa.green)}${sw(pa.darkgreen)} <span>顏色說明 ${st.legendOpen ? "▴" : "▾"}</span>`;
         $("legend").setAttribute("aria-expanded", st.legendOpen);
         $("legendFull").hidden = !st.legendOpen;
-        $("legendFull").innerHTML = `\n    <div>${sw(pa.black)} 黑點：依時刻表推算，車最可能在這站（每條路線最多一個）</div>\n    <div>${sw(pa.darkred)} 深紅：比「趕」還急，馬上要到</div>\n    <div>${sw(pa.red)} 紅＝趕　${sw(pa.orange)} 橘＝中　${sw(pa.green)} 綠＝慢</div>\n    <div>${sw(pa.darkgreen)} 深綠：接近時間上限，還很久</div>\n    <div><span class="sw" style="background:repeating-linear-gradient(90deg,${pa.gray} 0 4px,transparent 4px 7px)"></span> 淡灰虛線：還沒到，但超過時間上限；點開一樣看得到時間</div>\n    <div><span class="sw" style="background:${pa.glow}"></span> 金色流光：今天這條路線有收資源回收</div>\n    <div>已經過了的站不顯示。</div>`;
-        $("foot").innerHTML = `依預定時刻推算，非即時位置。依公告時刻表，假日或停收以環保局公告為準。資料更新日期：${DATA_UPDATED}。<br>\n    清運資料：高雄市政府環境保護局 清潔車便民查詢系統（各站時刻、座標、一週班表）；地圖、地標：© OpenStreetMap 貢獻者；站和站之間的道路由 OSRM 路線規劃推算，不是官方路線。你的位置只在這個網頁裡用，不送出、不存（看地圖時，地圖服務會知道你在看哪一塊；輸入的搜尋字會送去開放地圖搜尋；你設的位置當導航起點時，按下導航會把那個位置交給 Google 地圖；搜尋的字、你的位置、你選的找車／追車都不存手機，重新整理就忘；手機裡只存便利商店、地標和道路形狀的暫存，讓地圖開得快）。<br>\n    目前有的區：${(DATA.districts || [ "左營區" ]).join("、")}；每站收運日照市府查詢系統的一週班表。<br><button class="btn" type="button" id="wipe">清除這支手機存的資料</button>`;
+        $("legendFull").innerHTML = `\n    <div>${TRUCK} 車的圖示：市府回報的即時位置，下面寫幾秒前；變淡＝位置過期或沒在收</div>
+    <div>${sw("#000")} 黑線：車到下一站</div>
+    <div>黑虛線：車還在路上、不在畫的路線上，直線連到推估的下一站</div>
+    <div>${sw(DRIVEN)} 灰線：車走過了（只有即時位置對得上路線時才畫）</div>
+    <div>黑圈白心：沒有即時位置，照時刻表推估車在這站</div>\n    <div>${sw(pa.darkred)} 深紅：比「趕」還急，馬上要到</div>\n    <div>${sw(pa.red)} 紅＝趕　${sw(pa.orange)} 橘＝中　${sw(pa.green)} 綠＝慢</div>\n    <div>${sw(pa.darkgreen)} 深綠：接近時間上限，還很久</div>\n    <div><span class="sw" style="background:repeating-linear-gradient(90deg,${pa.gray} 0 4px,transparent 4px 7px)"></span> 淡灰虛線：還沒到，但超過時間上限；點開一樣看得到時間</div>\n    <div><span class="sw" style="background:${pa.glow}"></span> 金色流光：今天這條路線有收資源回收</div>\n    <div>已經過了的站不顯示。</div>`;
+        $("foot").innerHTML = `車的位置是市府公開的即時資料（每分鐘讀一次，可能晚一兩分鐘，也可能沒回報）；到站時間是用時刻表加上車子目前快慢推估。讀不到時只照預定時刻推算。依公告時刻表，假日或停收以環保局公告為準。資料更新日期：${DATA_UPDATED}。<br>\n    清運資料：高雄市政府環境保護局 清潔車便民查詢系統（各站時刻、座標、一週班表）；即時位置：高雄市政府環境保護局「垃圾車及資源回收車動態資訊」（政府資料開放授權條款第 1 版）；地圖、地標：© OpenStreetMap 貢獻者；站和站之間的道路由 OSRM 路線規劃推算，不是官方路線。你的位置只在這個網頁裡用，不送出、不存（看地圖時，地圖服務會知道你在看哪一塊；輸入的搜尋字會送去開放地圖搜尋；你設的位置當導航起點時，按下導航會把那個位置交給 Google 地圖；搜尋的字、你的位置、你選的找車／追車都不存手機，重新整理就忘；手機裡只存便利商店、地標和道路形狀的暫存，讓地圖開得快）。<br>\n    目前有的區：${(DATA.districts || [ "左營區" ]).join("、")}；每站收運日照市府查詢系統的一週班表。<br><button class="btn" type="button" id="wipe">清除這支手機存的資料</button>`;
         $("wipe").onclick = () => {
             try {
                 localStorage.clear();
@@ -2168,6 +2541,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
         $("recBtn").setAttribute("aria-pressed", st.recOnly);
         $("recBtn").textContent = `♻ 找回收（${st.recOnly ? "開" : "關"}）：只顯示今天有收資源回收的路線`;
         draw();
+    };
+    $("liveRetry").onclick = () => {
+        if (!liveWant()) return flash("先把時間改成「現在」。", 3e3);
+        $("liveInfo").textContent = "讀取中…";
+        liveFetch();
     };
     $("drawerX").onclick = $("drawerBg").onclick = () => drawer(false);
     document.addEventListener("keydown", e => {
@@ -2398,6 +2776,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
         $("tbar").setAttribute("aria-valuemax", hi);
         drawTicks();
         paintRail();
+        liveInfo();
+        setTimeout(liveTick, 0);
         $("tbar").setAttribute("aria-valuenow", m);
         $("tbar").setAttribute("aria-valuetext", `星期${WDN[st.wd]} ${st.hm}`);
         drawDecks();
@@ -2408,6 +2788,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
             draw();
         }
     }, 6e4);
+    setInterval(liveTick, 5e3);
+    document.addEventListener("visibilitychange", liveTick);
     const hasPos = () => !!st.originKind || sampleMode;
     const runsOn = (rt, wd) => (rt.garbage_days || DATA.garbage_days).includes(wd) || rt.recycle_days.includes(wd);
     const dkm = d => d < 1e3 ? Math.round(d / 10) * 10 + " 公尺" : (d / 1e3).toFixed(1) + " 公里";
@@ -2430,17 +2812,20 @@ svg.leaflet-image-layer.leaflet-interactive path {
             if (st.chkOnly && !st.chk.has(rt.id)) continue;
             const near = nearestStop(rt);
             if (!near || near.d > st.radiusKm * 1e3) continue;
+            let lv = null;
             if (st.mode === "chase") {
-                const ts = TL.stopTimes(rt);
-                if (TL.routeState(rt, min, wd, DATA.garbage_days).done || min > ts[ts.length - 1]) continue;
+                const ts = TL.stopTimes(rt), s = stateFor(rt, min, wd);
+                lv = s.live;
+                if (s.done || !lv && min > ts[ts.length - 1]) continue;
             }
-            const t = TL.stopTimes(rt)[near.i], g = Math.floor(t % 1440 / 120);
+            const t = TL.stopTimes(rt)[near.i] + (lv ? Math.round(lv.delay) : 0), g = Math.floor(t % 1440 / 120);
             if (!groups.has(g)) groups.set(g, []);
             groups.get(g).push({
                 rt: rt,
                 i: near.i,
                 d: near.d,
-                t: t
+                t: t,
+                lv: lv
             });
         }
         return [ ...groups.entries() ].sort((a, b) => a[0] - b[0]).map(([g, arr]) => ({
@@ -2498,7 +2883,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         if (!G.length) h += `<div class="foot2">${chase ? `你附近 ${st.radiusKm} 公里內，現在沒有還沒收完的路線。` : `你附近 ${st.radiusKm} 公里內，這天沒有垃圾車。`}可以到左上 ☰ 設定把半徑調大。</div>${chase ? '<button type="button" class="big2" data-toroute>改用推薦路線看別的時間</button>' : ""}`;
         for (const x of G) {
             h += `<h4><span>${x.g * 2}–${x.g * 2 + 2} 點</span>${x.list.length > 1 ? `<button type="button" data-cmp="${x.g}">在地圖上比較這 ${x.list.length} 條</button>` : ""}</h4>` + (x.n < 3 ? `<div class="few">這個時段你附近只有 ${x.n} 條</div>` : "");
-            h += x.list.map(y => `<button type="button" class="it" data-sel="${esc(y.rt.id)}" data-my="${y.i}"><span class="t">${TL.fmt(y.t)}</span><span class="n">經過「${esc(y.rt.stops[y.i].name)}」<small>離你 ${dkm(y.d)}・整條 ${y.rt.stops[0].start}–${y.rt.stops[y.rt.stops.length - 1].start}${y.rt.recycle_days.includes(wd) ? '・<b class="recw">♻ 資源回收</b>' : ""}</small></span><span class="pk">選這條</span></button>`).join("");
+            h += x.list.map(y => `<button type="button" class="it" data-sel="${esc(y.rt.id)}" data-my="${y.i}"><span class="t">${TL.fmt(y.t)}</span><span class="n">經過「${esc(y.rt.stops[y.i].name)}」<small>${y.lv ? '<b class="lvon">● 即時</b>・' : ""}離你 ${dkm(y.d)}・整條 ${y.rt.stops[0].start}–${y.rt.stops[y.rt.stops.length - 1].start}${y.rt.recycle_days.includes(wd) ? '・<b class="recw">♻ 資源回收</b>' : ""}</small></span><span class="pk">選這條</span></button>`).join("");
         }
         if (G.length) h += `<div class="foot2">時間是車到你最近那站的時間。沒列出的時段，你附近沒有車${chase ? "（或已經收完）" : ""}。只列離你 ${st.radiusKm} 公里內有站的路線（左上 ☰ 設定可調半徑）。目前有資料的區：${esc((DATA.districts || [ "左營區" ]).join("、"))}。</div>`;
         box.innerHTML = h;
@@ -2577,7 +2962,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     }
     function renderCmp() {
         const box = $("selCard"), c = st.cmp;
-        box.innerHTML = selHead("‹ 回列表") + `<div class="cd" style="font-size:18px">比較 ${c.g * 2}–${c.g * 2 + 2} 點的 ${c.list.length} 條</div><div class="sub">外框顏色對照下面號碼；線的顏色照舊是時間（紅＝快到、綠＝還久）。</div>` + c.list.map((x, k) => {
+        box.innerHTML = selHead("‹ 回列表") + `<div class="cd" style="font-size:18px">比較 ${c.g * 2}–${c.g * 2 + 2} 點的 ${c.list.length} 條</div><div class="sub">外框顏色對照下面號碼；線的顏色照舊是時間（紅＝快到、綠＝還久）${liveWant() ? "；有即時位置的車，黑＝車到下一站、灰＝走過了" : ""}。</div>` + c.list.map((x, k) => {
             const rt = DATA.routes.find(r => r.id === x.id);
             return `<button type="button" class="crow" data-sel="${esc(x.id)}" data-my="${x.my}"><span class="sw2" style="background:${CMPC[k]}">${k + 1}</span><span class="n"><b>${TL.fmt(x.t)}</b> 經過「${esc(rt.stops[x.my].name)}」<small>離你 ${dkm(x.d)}・整條 ${rt.stops[0].start}–${rt.stops[rt.stops.length - 1].start}${rt.recycle_days.includes(nowParts().wd) ? '・<b class="recw">♻ 資源回收</b>' : ""}</small></span><span class="pk">選這條</span></button>`;
         }).join("");
@@ -2661,7 +3046,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         fitSel();
     }
     function fitSel() {
-        const {rt: rt} = selTimes(), {wd: wd, min: min} = nowParts(), s = TL.routeState(rt, min, wd, DATA.garbage_days), me = rt.stops[st.selMy], pts = [ [ me.lat, me.lng ] ];
+        const {rt: rt} = selTimes(), {wd: wd, min: min} = nowParts(), s = stateFor(rt, min, wd), me = rt.stops[st.selMy], pts = [ [ me.lat, me.lng ] ];
         const b = s.black != null && !s.stops[st.selMy].past ? rt.stops[s.black] : null;
         rt.stops.forEach(x => {
             if (x.lat != null) pts.push([ x.lat, x.lng ]);
@@ -2718,7 +3103,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             cd = `車 ${rt.stops[0].start} 出發，${rt.stops[my].start} 到你這站` + (r > 0 ? `（還有 ${r} 分）` : "");
         } else {
             const r = Math.round(state.stops[my].t - min);
-            cd = r <= 0 ? "車快到你這站了" : `還有 ${r} 分到你這站`;
+            cd = state.live && state.live.at === my ? "車就在你這站" : r <= 0 ? "車快到你這站了" : `還有${state.live ? "約" : ""} ${r} 分到你這站`;
         }
         if (st.tm === "set" && st.mode !== "chase") cd = `${st.hm} 時：${cd}`;
         const idx = new Set([ my ]);
@@ -2729,7 +3114,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         for (const i of [ ...idx ].sort((a, b) => a - b)) {
             if (prev != null && i - prev > 1) rows += `<div class="gap">⋯ 中間 ${i - prev - 1} 站</div>`;
             const s = state.stops[i], isT = i === state.black, isM = i === my;
-            const tag = isM && isT ? s.t > min ? `${TRUCK} ${nm(i)}（你這站，車快到了）` : `${TRUCK} ${nm(i)}（車在你這站）` : isM ? `📍 ${nm(i)}（你這站）` : isT ? `${TRUCK} ${nm(i)}（車在這）` : nm(i) + (s.past ? "（已過）" : "");
+            const tag = isM && isT ? (state.live ? state.live.at !== i : s.t > min) ? `${TRUCK} ${nm(i)}（你這站，車快到了）` : `${TRUCK} ${nm(i)}（車在你這站）` : isM ? `📍 ${nm(i)}（你這站）` : isT ? `${TRUCK} ${nm(i)}（${state.live && state.live.at !== i ? "車正開往這站" : state.est ? "推估車在這" : "車在這"}）` : nm(i) + (s.past ? "（已過）" : "");
             rows += `<div class="row2${isM ? " me" : isT ? " truck" : s.past ? " past" : ""}"><span class="t">${rt.stops[i].start}</span><span>${tag}</span></div>`;
             prev = i;
         }
@@ -2743,7 +3128,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             const others = [];
             for (const r2 of DATA.routes) {
                 if (r2.id === rt.id || !runsOn(r2, wd)) continue;
-                const s2 = TL.routeState(r2, min, wd, DATA.garbage_days);
+                const s2 = stateFor(r2, min, wd);
                 if (s2.done) continue;
                 let best = null;
                 r2.stops.forEach((s, i) => {
@@ -2772,7 +3157,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             } : null,
             first: st.navFirst
         });
-        box.innerHTML = selHead(`‹ ${st.cmpBack ? "回比較" : "換路線"}`) + `<div class="cd${missed ? " miss" : ""}">${cd}</div><div class="sub">整條 ${rt.stops[0].start}–${rt.stops[last].start}・週${WDN[wd]}${state.recycleToday ? "・♻ 今天有收資源回收" : ""}</div>${st.mode === "chase" ? icpHtml(rt, state, min) : ""}${rows}${miss}` + (nav ? `<div class="nav"><a href="${nav.wait.url}" target="_blank" rel="noopener">🧭 導航去你這站等</a><a class="alt" href="${nav.chase.url}" target="_blank" rel="noopener">🧭 導航沿路追車</a></div>` : "");
+        box.innerHTML = selHead(`‹ ${st.cmpBack ? "回比較" : "換路線"}`) + `<div class="cd${missed ? " miss" : ""}">${cd}</div><div class="sub">整條 ${rt.stops[0].start}–${rt.stops[last].start}・週${WDN[wd]}${state.recycleToday ? "・♻ 今天有收資源回收" : ""}</div>${liveLine(state)}${st.mode === "chase" ? icpHtml(rt, state, min) : ""}${rows}${miss}` + (nav ? `<div class="nav"><a href="${nav.wait.url}" target="_blank" rel="noopener">🧭 導航去你這站等</a><a class="alt" href="${nav.chase.url}" target="_blank" rel="noopener">🧭 導航沿路追車</a></div>` : "");
         box.hidden = false;
         box.querySelector("[data-back]").onclick = navBack;
         const sm = box.querySelector("[data-same]");
@@ -2894,7 +3279,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         }
         const M = TL.MODES[st.tmode], {dists: dists, off: off} = icpDists(rt, ds, st.tmode);
         const mb = (ds.reduce((a, d) => a + (NET.size.get(d) || 0), 0) / 1048576).toFixed(1);
-        const note = `<small>照道路路程算，到站多留 2 分鐘；車的時間照表定時刻，不是即時位置。已下載${esc(ds.join("、"))}道路資料 ${mb} MB。</small>`;
+        const note = `<small>照道路路程算，到站多留 2 分鐘；${state.live ? "車的時間用即時位置和時刻表推估" : "車的時間照表定時刻，不是即時位置"}。已下載${esc(ds.join("、"))}道路資料 ${mb} MB。</small>`;
         if (off == null) return wrap(`你設的位置附近 300 公尺內找不到道路，沒辦法推算。` + note);
         const r = TL.intercept(rt, state, min, dists, st.tmode, 2);
         if (!r) return wrap(`<b>${M.name}趕不上這台車接下來的站。</b>可以換交通工具，或看別台。` + note);
