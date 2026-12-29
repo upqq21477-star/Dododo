@@ -76,10 +76,11 @@ body{background:var(--ground);color:var(--ink);font-family:var(--font);font-size
 .nav a{display:block;text-align:center;padding:12px 9px;border-radius:10px;background:var(--ink);color:var(--panel);text-decoration:none;font-weight:600}
 .nav a.alt{background:var(--chip);color:var(--ink)}
 .nav small{color:var(--muted);font-size:13px}
-.lm{position:absolute;transform:translate(-50%,-50%);font:700 9px var(--font);width:14px;height:14px;border-radius:4px;display:grid;place-items:center;color:#fff;border:1px solid rgba(255,255,255,.8);opacity:.7}
-.lm-c{background:#7d97b8}.lm-g{background:#9a8fc0}
-#map.lmz-mid .lm{width:7px;height:7px;border-radius:50%;font-size:0;opacity:.6}
-#map.lmz-far .lm{display:none}
+.lm{position:absolute;transform:translate(-9px,-50%);display:flex;align-items:center;gap:3px;white-space:nowrap;font:700 12px/1 var(--font);color:#2b3440}
+.lm i{box-sizing:border-box;min-width:18px;height:18px;padding:0 3px;border-radius:5px;display:grid;place-items:center;color:#fff;border:1px solid #fff;font:800 11px/1 var(--font);background:#66707a}
+.lm b{font:700 12px/1 var(--font);text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}
+.lm-7 i{background:#2c4a80}.lm-f i{background:#3f86ad}.lm-h i{background:#6a4c9c}.lm-o i{background:#6b5648}.lm-cpc i{background:#3a4754}.lm-fp i{background:#7a7299}
+.lm-shop{color:#7a0f4d}.lm-shop i{background:#b0186b;height:22px;min-width:22px}.lm-shop b{background:#fff;border:2px solid #b0186b;border-radius:7px;padding:3px 6px;margin-left:-5px;font-size:13px;text-shadow:none}
 .navfirst{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px}
 .navfirst .lab{flex-basis:100%}
 .leaflet-container .nav a{color:var(--panel)}.leaflet-container .nav a.alt{color:var(--ink)}
@@ -1013,6 +1014,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <div class="foot" id="liveInfo"></div>
     <button type="button" class="recbtn" id="liveRetry">重新讀取即時位置</button>
   </div>
+  <div class="sec"><div class="lab">超商與加油站</div><div class="foot" id="lmInfo">超商和加油站還沒讀到。</div></div>
   <div class="sec">
     <div class="radius"><span class="lab">半徑</span><input id="rad" type="range" min="0.5" max="5" step="0.5" value="2" aria-label="半徑（公里）"><output id="radOut">2 公里</output></div>
   </div>
@@ -1580,7 +1582,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const WDN = [ "", "一", "二", "三", "四", "五", "六", "日" ];
     const DATA_UPDATED = DATA.fetched ? Object.entries(DATA.fetched).map(([d, t]) => d + " " + t).join("、") : (DATA.converted_at || "").slice(0, 10);
     const $ = id => document.getElementById(id);
-    const KEEP = /^(lm2?:|road:|live:day)/, MEM = new Map;
+    const KEEP = /^(lm3:|road:|live:day)/, MEM = new Map;
     const store = {
         get(k) {
             if (!KEEP.test(k)) return MEM.has(k) ? MEM.get(k) : null;
@@ -1598,7 +1600,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         }
     };
     try {
-        for (const k of Object.keys(localStorage)) if (/^(pick:|nav:)/.test(k)) localStorage.removeItem(k);
+        for (const k of Object.keys(localStorage)) if (/^(pick:|nav:|lm2?:)/.test(k)) localStorage.removeItem(k);
     } catch (e) {}
     const clock = () => Date.now();
     const hashPal = (location.hash || "").replace("#", "");
@@ -1648,7 +1650,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         $("drawer").style.width = Math.min(330, innerWidth * .86) / +b.dataset.fs + "px";
         document.querySelectorAll("[data-fs]").forEach(x => x.setAttribute("aria-pressed", x === b));
     });
-    const routeLayer = L.layerGroup().addTo(map), lmLayer = L.layerGroup().addTo(map), labLayer = L.layerGroup().addTo(map);
+    const routeLayer = L.layerGroup().addTo(map), lmLayer = (map.createPane("lm").style.zIndex = 390, L.layerGroup().addTo(map)), labLayer = L.layerGroup().addTo(map);
     let cmpLabs = [];
     function placeLabels() {
         labLayer.clearLayers();
@@ -3953,14 +3955,78 @@ svg.leaflet-image-layer.leaflet-interactive path {
         resAt = -1;
         showRes(false);
     });
-    let lmTimer = 0, GAZ = [];
+    let lmTimer = 0, GAZ = [], LMS = [], SHOPS = [];
+    const CHAIN = {
+        "7": [ "7", "7-11", /7\s*[-–—]?\s*(eleven|11)|統一超商|統一便利|小七/i ],
+        f: [ "全", "全家", /全家|family\s*mart/i ],
+        h: [ "萊", "萊爾富", /萊爾富|hi[\s-]*life/i ],
+        o: [ "OK", "OK 超商", /ok\s*(mart|超商|便利)|^ok$|來來超商|circle\s*k/i ],
+        cpc: [ "中油", "", /中油|cpc/i ],
+        fp: [ "台塑", "", /[台臺]塑|formosa/i ]
+    };
+    function chainOf(t) {
+        const w = [ t.brand, t["brand:zh"], t["brand:en"], t.name, t["name:zh"], t["name:en"], t.operator ].filter(Boolean);
+        for (const c of t.amenity === "fuel" ? [ "cpc", "fp" ] : [ "7", "f", "h", "o" ]) if (w.some(x => CHAIN[c][2].test(x.trim()))) return c;
+        return "";
+    }
+    function lmMark(x, txt, name, cls, z) {
+        L.marker([ x.lat, x.lng ], {
+            icon: L.divIcon({
+                className: "",
+                html: `<div class="lm ${cls}"><i>${txt}</i>${name ? `<b>${esc(name)}</b>` : ""}</div>`,
+                iconSize: [ 0, 0 ]
+            }),
+            pane: "lm",
+            interactive: false,
+            keyboard: false,
+            zIndexOffset: z
+        }).addTo(lmLayer);
+    }
+    function lmDraw() {
+        lmLayer.clearLayers();
+        const z = map.getZoom();
+        if (z < 14) return;
+        const bd = map.getBounds().pad(.15), near = z >= 17, used = [], gap = near ? 0 : 64;
+        for (const x of LMS) {
+            if (!bd.contains([ x.lat, x.lng ])) continue;
+            const p = map.latLngToLayerPoint([ x.lat, x.lng ]);
+            if (gap && used.some(q => Math.hypot(q.x - p.x, q.y - p.y) < gap)) continue;
+            const c = CHAIN[x.b], lab = c ? c[1] : x.n ? x.n.slice(0, 9) : x.k === "g" ? "加油站" : "沒寫品牌";
+            const w = near && !used.some(q => Math.abs(q.y - p.y) < 16 && Math.abs(q.x - p.x) < 80);
+            used.push(p);
+            lmMark(x, c ? c[0] : x.k === "g" ? "油" : "店", w ? lab : "", "lm-" + (x.b || "x"), 0);
+        }
+        if (near) for (const x of SHOPS) if (bd.contains([ x.lat, x.lng ])) lmMark(x, "店", x.n, "lm-shop", 500);
+    }
+    function lmInfo() {
+        const e = $("lmInfo");
+        if (!e) return;
+        const n = f => LMS.filter(f).length, row = (k, l) => l.map(([ c, t ]) => `${t} ${n(x => x.k === k && x.b === c)}`).join("、");
+        const no = LMS.filter(x => x.k === "c" && !x.b), no2 = LMS.filter(x => x.k === "g" && !x.b);
+        e.innerHTML = LMS.length ? `超商：${row("c", [ [ "7", "7-11" ], [ "f", "全家" ], [ "h", "萊爾富" ], [ "o", "OK" ] ])}、其他店名 ${no.filter(x => x.n).length}、沒寫品牌 ${no.filter(x => !x.n).length}。<br>加油站：${row("g", [ [ "cpc", "中油" ], [ "fp", "台塑" ] ])}、其他或沒寫 ${no2.length}。<br>位置來自 OpenStreetMap，可能有漏。` : "超商和加油站還沒讀到。";
+        if (SHOPS.length) e.innerHTML += "<br>部分店家標示由店家付費委託放置，100 元一年。";
+    }
+    async function loadShops() {
+        try {
+            const j = await (await fetch("shops.json", {
+                cache: "no-cache"
+            })).json(), today = new Date(clock() + 288e5).toISOString().slice(0, 10);
+            SHOPS = (Array.isArray(j) ? j : []).filter(x => x && x.n && +x.lat && +x.lng && (!x.until || x.until >= today)).map(x => ({
+                n: String(x.n).slice(0, 14),
+                lat: +x.lat,
+                lng: +x.lng
+            }));
+            lmDraw();
+            lmInfo();
+        } catch (e) {}
+    }
     function loadLandmarks() {
-        if (lmLayer.getLayers().length) return;
+        if (LMS.length) return;
         clearTimeout(lmTimer);
         lmTimer = setTimeout(async () => {
             const all = DATA.routes.flatMap(r => r.stops).filter(s => s.lat != null);
             const S = Math.min(...all.map(s => s.lat)) - .02, N = Math.max(...all.map(s => s.lat)) + .02, W = Math.min(...all.map(s => s.lng)) - .02, E = Math.max(...all.map(s => s.lng)) + .02;
-            const bb = [ S, W, N, E ].map(v => v.toFixed(2)).join(","), key = "lm2:" + bb;
+            const bb = [ S, W, N, E ].map(v => v.toFixed(2)).join(","), key = "lm3:" + bb;
             let els = store.get(key);
             if (!els) {
                 try {
@@ -3981,11 +4047,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
                         if (t.shop === "convenience" || t.amenity === "fuel") {
                             let n = t.name || t.brand || "";
                             if (t.branch && !n.includes(t.branch)) n = (n + " " + t.branch).trim();
-                            if (!n && t.amenity !== "fuel") n = "便利商店";
                             els.push({
                                 lat: lat,
                                 lng: lng,
                                 k: t.amenity === "fuel" ? "g" : "c",
+                                b: chainOf(t),
                                 n: n
                             });
                             continue;
@@ -4012,29 +4078,17 @@ svg.leaflet-image-layer.leaflet-interactive path {
                 return;
             }
             GAZ = els.filter(x => x.n);
-            els.filter(x => x.k === "c" || x.k === "g").forEach(x => L.marker([ x.lat, x.lng ], {
-                icon: L.divIcon({
-                    className: "",
-                    html: `<div class="lm lm-${x.k}">${x.k === "g" ? "油" : "便"}</div>`,
-                    iconSize: [ 0, 0 ]
-                }),
-                title: x.n,
-                interactive: false,
-                zIndexOffset: -500
-            }).addTo(lmLayer));
+            LMS = els.filter(x => x.k === "c" || x.k === "g").sort((a, b) => (b.k === "g") - (a.k === "g") || !!b.b - !!a.b || b.lat - a.lat);
+            lmDraw();
+            lmInfo();
         }, 400);
     }
     if (false) {
         const s = $("samples");
         s.innerHTML = `<span class="note">示範模式：時間固定在週二 17:00（車最多的時候）。要看現在的車，點上方時間改「現在時間」。</span>`;
     }
-    function lmZoom() {
-        const z = map.getZoom(), el = map.getContainer();
-        el.classList.toggle("lmz-mid", z >= 15 && z < 17);
-        el.classList.toggle("lmz-far", z < 15);
-    }
-    map.on("zoomend", lmZoom);
-    lmZoom();
+    map.on("moveend zoomend", lmDraw);
+    loadShops();
     freeButtons();
     syncTime();
     draw();
