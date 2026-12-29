@@ -1981,7 +1981,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         const mk = L.marker(ll, {
             icon: L.divIcon({
                 className: "",
-                html: `<span class="edot"><i></i><b>推估</b></span>`,
+                html: `<span class="edot"><i></i><b>照時刻表</b></span>`,
                 iconSize: [ 0, 0 ]
             }),
             interactive: !!onTap,
@@ -2026,13 +2026,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const lateTxt = d => Math.abs(d) < 1.5 ? "跟時刻表差不多" : d > 0 ? `比時刻表慢約 ${Math.round(d)} 分` : `比時刻表快約 ${Math.round(-d)} 分`;
     function liveLine(state) {
         if (!liveWant()) return "";
-        if (state.live && state.live.loose) return `<div class="lvline"><b class="lvon">即時位置</b>・<span data-livets="${state.live.fix.ts}">${ageTxt(ageOf(state.live.fix))}</span>・車不在畫的路線上，下一站照時刻表推估（黑虛線是直線，不是它走的路）</div>`;
+        if (state.live && state.live.loose) return `<div class="lvline"><b class="lvon">即時位置</b>・<span data-livets="${state.live.fix.ts}">${ageTxt(ageOf(state.live.fix))}</span>・車不在畫的路線上，下一站照時刻表算（黑虛線是直線，不是它走的路）</div>`;
         if (state.live && state.live.sub) {
             const u = state.live.sub, own = esc(state.live.own || "");
             return `<div class="lvline"><b class="lvon">${subName(u)}：${esc(u.car)}</b>・<span data-livets="${state.live.fix.ts}">${ageTxt(ageOf(state.live.fix))}</span>・${lateTxt(state.live.delay)}<br>原車 ${own} ${u.seen ? `${hms(u.seen).slice(0, 5)} 還在這條，之後換這台接` : (f => f && ageOf(f) <= FRESH ? "現在在別的地方" : "現在沒有回報位置")(LIVE.fix.get(state.live.own))}；這台照時刻到過這條的 ${u.n} 站${u.n < 2 ? "，再對到一站才確定" : ""}。</div>`;
         }
         if (state.live) return `<div class="lvline"><b class="lvon">即時位置</b>・<span data-livets="${state.live.fix.ts}">${ageTxt(ageOf(state.live.fix))}</span>・${lateTxt(state.live.delay)}</div>`;
-        return state.est ? `<div class="lvline"><b class="lvoff">時刻表推估，不是即時</b>：${state.est}</div>` : "";
+        return state.est ? `<div class="lvline"><b class="lvoff">照時刻表，不是即時</b>：${state.est}</div>` : "";
     }
     function msg(t) {
         const m = $("msg");
@@ -2286,7 +2286,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
                     L.marker([ x.s.lat, x.s.lng ], {
                         icon: L.divIcon({
                             className: "",
-                            html: `<span class="truckic${state.est ? " guess" : ""}" aria-hidden="true">${state.recycleToday ? TRUCKR : TRUCK}${state.est ? "<small>推估</small>" : ""}</span>`,
+                            html: `<span class="truckic${state.est ? " guess" : ""}" aria-hidden="true">${state.recycleToday ? TRUCKR : TRUCK}${state.est ? "<small>照時刻表</small>" : ""}</span>`,
                             iconSize: [ 0, 0 ]
                         }),
                         interactive: false,
@@ -2433,7 +2433,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         rt.stops.forEach((s, i) => {
             const x = state.stops[i], c = colorOf(i), inC = s.lat != null && TL.dist(st.center.lat, st.center.lng, s.lat, s.lng) <= R;
             const left = x.off ? "今天不收" : x.past ? "已過" : i === state.black ? state.live ? state.live.at === i ? "車在這" : "下一站" : "車可能在這" : `還有 ${Math.round(x.r)} 分`;
-            html += `<div class="${x.past && !x.off ? "past" : ""}" ${x.past && !x.off ? "hidden" : ""}><span class="t">${s.start}</span><span><span class="dot" style="background:${x.past ? "transparent" : c || SELFAR}"></span>${esc(s.name)}${inC ? ' <span class="in">圈內</span>' : ""}${s.lat == null ? ' <span class="in">（沒有座標）</span>' : s.approx ? ' <span class="in">（位置推估）</span>' : ""}</span><span class="lab">${left}</span></div>`;
+            html += `<div class="${x.past && !x.off ? "past" : ""}" ${x.past && !x.off ? "hidden" : ""}><span class="t">${s.start}</span><span><span class="dot" style="background:${x.past ? "transparent" : c || SELFAR}"></span>${esc(s.name)}${inC ? ' <span class="in">圈內</span>' : ""}${s.lat == null ? ' <span class="in">（沒有座標）</span>' : s.approx ? ' <span class="in">（位置是大概的）</span>' : ""}</span><span class="lab">${left}</span></div>`;
         });
         html += `</div>`;
         const nav = TL.navUrls(rt, state, {
@@ -2591,8 +2591,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <div>${sw("#000")} 黑線：車到下一站</div>
     <div>黑虛線：車還在路上、不在畫的路線上，直線連到推估的下一站</div>
     <div>${sw(DRIVEN)} 灰線：車走過了（只有即時位置對得上路線時才畫）</div>
-    <div>黑圈白心：沒有即時位置，照時刻表推估車在這站</div>\n    <div>${sw(pa.darkred)} 深紅：比「趕」還急，馬上要到</div>\n    <div>${sw(pa.red)} 紅＝趕　${sw(pa.orange)} 橘＝中　${sw(pa.green)} 亮綠＝還久（最久就到亮綠，不會更深）</div>\n    \n    <div>地圖只畫 ${spanTxt(span())}內會到的站；收完的路線、沒在收的車都不畫</div>\n    <div><span class="sw" style="background:${pa.glow}"></span> 金邊：今天這條路線有收資源回收，車上的標誌也換成回收</div>\n    `;
-        $("foot").innerHTML = `車的位置是市府公開的即時資料（每分鐘讀一次，可能晚一兩分鐘，也可能沒回報）；到站時間是用時刻表加上車子目前快慢推估。讀不到時只照預定時刻推算。依公告時刻表，假日或停收以環保局公告為準。資料更新日期：${DATA_UPDATED}。<br>\n    清運資料：高雄市政府環境保護局 清潔車便民查詢系統（各站時刻、座標、一週班表）；即時位置：高雄市政府環境保護局「垃圾車及資源回收車動態資訊」（政府資料開放授權條款第 1 版）；地圖、地標：© OpenStreetMap 貢獻者；站和站之間的道路由 OSRM 路線規劃推算，不是官方路線。你的位置只在這個網頁裡用，不送出、不存（看地圖時，地圖服務會知道你在看哪一塊；輸入的搜尋字會送去開放地圖搜尋；你設的位置當導航起點時，按下導航會把那個位置交給 Google 地圖；搜尋的字、你的位置、你選的找車／追車都不存手機，重新整理就忘；手機裡只存便利商店、地標和道路形狀的暫存，讓地圖開得快）。<br>\n    目前有的區：${(DATA.districts || [ "左營區" ]).join("、")}；每站收運日照市府查詢系統的一週班表。<br><button class="btn" type="button" id="wipe">清除這支手機存的資料</button>`;
+    <div>黑圈白心：沒有即時位置，照時刻表照時刻表在這站</div>\n    <div>${sw(pa.darkred)} 深紅：比「趕」還急，馬上要到</div>\n    <div>${sw(pa.red)} 紅＝趕　${sw(pa.orange)} 橘＝中　${sw(pa.green)} 亮綠＝還久（最久就到亮綠，不會更深）</div>\n    \n    <div>地圖只畫 ${spanTxt(span())}內會到的站；收完的路線、沒在收的車都不畫</div>\n    <div><span class="sw" style="background:${pa.glow}"></span> 金邊：今天這條路線有收資源回收，車上的標誌也換成回收</div>\n    `;
+        $("foot").innerHTML = `車的位置是市府公開的即時資料（每分鐘讀一次，可能晚一兩分鐘，也可能沒回報）；到站時間是用時刻表加上車子目前快慢算的。讀不到時只照預定時刻推算。依公告時刻表，假日或停收以環保局公告為準。資料更新日期：${DATA_UPDATED}。<br>\n    清運資料：高雄市政府環境保護局 清潔車便民查詢系統（各站時刻、座標、一週班表）；即時位置：高雄市政府環境保護局「垃圾車及資源回收車動態資訊」（政府資料開放授權條款第 1 版）；地圖、地標：© OpenStreetMap 貢獻者；站和站之間的道路由 OSRM 路線規劃推算，不是官方路線。你的位置只在這個網頁裡用，不送出、不存（看地圖時，地圖服務會知道你在看哪一塊；輸入的搜尋字會送去開放地圖搜尋；你設的位置當導航起點時，按下導航會把那個位置交給 Google 地圖；搜尋的字、你的位置、你選的找車／追車都不存手機，重新整理就忘；手機裡只存便利商店、地標和道路形狀的暫存，讓地圖開得快）。<br>\n    目前有的區：${(DATA.districts || [ "左營區" ]).join("、")}；每站收運日照市府查詢系統的一週班表。<br><button class="btn" type="button" id="wipe">清除這支手機存的資料</button>`;
         $("wipe").onclick = () => {
             try {
                 localStorage.clear();
@@ -3408,7 +3408,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         for (const i of [ ...idx ].sort((a, b) => a - b)) {
             if (prev != null && i - prev > 1) rows += `<div class="gap">⋯ 中間 ${i - prev - 1} 站</div>`;
             const s = state.stops[i], isT = i === state.black, isM = i === my;
-            const tag = isM && isT ? (state.live ? state.live.at !== i : s.t > min) ? `${TRUCK} ${nm(i)}（你這站，車快到了）` : `${TRUCK} ${nm(i)}（車在你這站）` : isM ? `📍 ${nm(i)}（你這站）` : isT ? `${TRUCK} ${nm(i)}（${state.live && state.live.at !== i ? "車正開往這站" : state.est ? "推估車在這" : "車在這"}）` : nm(i) + (s.past ? "（已過）" : "");
+            const tag = isM && isT ? (state.live ? state.live.at !== i : s.t > min) ? `${TRUCK} ${nm(i)}（你這站，車快到了）` : `${TRUCK} ${nm(i)}（車在你這站）` : isM ? `📍 ${nm(i)}（你這站）` : isT ? `${TRUCK} ${nm(i)}（${state.live && state.live.at !== i ? "車正開往這站" : state.est ? "照時刻表在這" : "車在這"}）` : nm(i) + (s.past ? "（已過）" : "");
             rows += `<div class="row2${isM ? " me" : isT ? " truck" : s.past ? " past" : ""}"><span class="t">${rt.stops[i].start}</span><span>${tag}</span></div>`;
             prev = i;
         }
@@ -3573,7 +3573,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         }
         const M = TL.MODES[st.tmode], {dists: dists, off: off} = icpDists(rt, ds, st.tmode);
         const mb = (ds.reduce((a, d) => a + (NET.size.get(d) || 0), 0) / 1048576).toFixed(1);
-        const note = `<small>照道路路程算，到站多留 2 分鐘；${state.live ? "車的時間用即時位置和時刻表推估" : "車的時間照表定時刻，不是即時位置"}。已下載${esc(ds.join("、"))}道路資料 ${mb} MB。</small>`;
+        const note = `<small>照道路路程算，到站多留 2 分鐘；${state.live ? "車的時間用即時位置和時刻表算" : "車的時間照表定時刻，不是即時位置"}。已下載${esc(ds.join("、"))}道路資料 ${mb} MB。</small>`;
         if (off == null) return wrap(`你設的位置附近 300 公尺內找不到道路，沒辦法推算。` + note);
         const r = TL.intercept(rt, state, min, dists, st.tmode, 2);
         if (!r) return wrap(`<b>${M.name}趕不上這台車接下來的站。</b>可以換交通工具，或看別台。` + note);
