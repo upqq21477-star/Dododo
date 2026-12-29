@@ -70,7 +70,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/track_sample.py > a.csv || echo "SAMPLE-FAILED a"
-      - run: grep -E '^#(err|stop|done)' a.csv | tail -8 || true
+      - run: grep -E '^#(err|stop|done)' a.csv | tail -8; grep '^#ok' a.csv | sed -n '1p;$p' || true
       - uses: actions/upload-artifact@v4
         with: { name: raw-a, path: a.csv, retention-days: 1 }
   b:
@@ -84,7 +84,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/track_sample.py > b.csv || echo "SAMPLE-FAILED b"
-      - run: grep -E '^#(err|stop|done)' b.csv | tail -8 || true
+      - run: grep -E '^#(err|stop|done)' b.csv | tail -8; grep '^#ok' b.csv | sed -n '1p;$p' || true
       - uses: actions/upload-artifact@v4
         with: { name: raw-b, path: b.csv, retention-days: 1 }
   table:
