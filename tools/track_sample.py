@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 TPE = timezone(timedelta(hours=8))
 SRC = os.environ["TRACK_SRC"]
 MINUTES = float(os.environ.get("TRACK_MINUTES", "58"))
+START = os.environ.get("TRACK_START", "")   # 太早開始就先等
 END = os.environ.get("TRACK_END", "22:15")
 MARGIN = 0.004  # 約 400 公尺
 
@@ -29,16 +30,20 @@ def fetch():
 
 
 def main():
-    stop = time.time() + MINUTES * 60
     now = datetime.now(TPE)
+    if START:
+        h, m = map(int, START.split(":"))
+        time.sleep(max(0, now.replace(hour=h, minute=m, second=0).timestamp() - time.time()))
+    stop = time.time() + MINUTES * 60
     h, m = map(int, END.split(":"))
     stop = min(stop, now.replace(hour=h, minute=m, second=0).timestamp())
     seen, bad, ok, rows = {}, 0, 0, 0
     print("#csv,car,time,lat,lng,known", flush=True)
     while time.time() < stop:
-        t0 = time.time()
+        t0, fresh = time.time(), 0
         try:
             for x in fetch():
+                fresh += datetime.now(TPE).replace(tzinfo=None) - datetime.fromisoformat(str(x["time"])[:19]) < timedelta(minutes=3)
                 car, t = str(x["car"]).strip(), str(x["time"])
                 lat, lng = float(x.get("lat", x.get("y", 0))), float(x.get("lng", x.get("x", 0)))
                 known = car in plates
@@ -50,6 +55,7 @@ def main():
                 rows += 1
                 print(f"T,{car},{t[-8:]},{lat:.5f},{lng:.5f},{int(known)}", flush=True)
             bad, ok = 0, ok + 1
+            print(f"#ok,{datetime.now(TPE):%H:%M},{fresh}", flush=True)
         except Exception as e:  # 逾時、格式改了、被拒絕都算失敗
             bad += 1
             print(f"#err,{datetime.now(TPE):%H:%M:%S},{type(e).__name__},{str(e)[:80]}", flush=True)
