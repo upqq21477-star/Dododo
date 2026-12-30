@@ -13,9 +13,9 @@ from collections import defaultdict
 from datetime import date
 
 NEAR, GAP, EARLY, LATE = 60, 4, 15, 30   # 公尺；分鐘
-OFF, DAYS = 8, 3                         # 差幾分鐘算不準；幾天一樣才算
+OFF, DAYS, SOON = 8, 3, 4                     # 差幾分鐘算不準；幾天一樣才算
 KX, KY = 111320 * math.cos(math.radians(22.68)), 110600
-COL = ["day", "run", "seq", "sched", "name", "car", "at", "m", "state"]
+COL = ["day", "run", "seq", "sched", "name", "car", "at", "m", "state", "left"]
 tmin = lambda s: int(s[:2]) * 60 + int(s[3:5]) + (int(s[6:8]) / 60 if len(s) > 5 else 0)
 fmt = lambda m: f"{int(m) // 60:02d}:{int(m) % 60:02d}"
 
@@ -57,6 +57,27 @@ def visit(track, s):
     if by and min(d for _, d in by) <= 200:
         return "沒到", *min(by, key=lambda x: x[1])
     return ("到", *hit) if hit else ("沒到", *(near or (None, None)))
+
+
+def left(track, s):
+    """車離開這站 60 公尺的時間（挑和表定停留時段重疊或最近的那一段）；有斷訊就不判斷。"""
+    t, e = tmin(s["start"]), tmin(s.get("end") or s["start"])
+    ts = []
+    for (t0, a), (t1, b) in zip(track, track[1:]):
+        if t1 - t0 > GAP or t1 < t - EARLY or t0 > t + LATE:
+            continue
+        ts += [x for x, p in ((t0, a), (t1, b)) if math.hypot((p[1] - s["lng"]) * KX, (p[0] - s["lat"]) * KY) <= NEAR]
+        d, u = seg(s, a, b)
+        if d <= NEAR:
+            ts.append(t0 + u * (t1 - t0))
+    g = []
+    for x in sorted(ts):
+        if g and x - g[-1][1] <= 3:
+            g[-1][1] = x
+        else:
+            g.append([x, x])
+    g = min(g, key=lambda v: 0 if v[0] <= e and v[1] >= t else min(abs(v[1] - t), abs(v[0] - e)), default=None)
+    return g and g[1]
 
 
 def day(d, files):
@@ -101,8 +122,9 @@ def day(d, files):
                 v = ("未滿", None, None)
             else:
                 v = visit(tr[car], s) if car else ("沒車", None, None)
+            go = left(tr[car], s) if v[0] == "到" else None
             w.writerow([d, run, i + 1, s["start"], s["name"], car, fmt(v[1]) if v[1] is not None else "",
-                        round(v[2]) if v[2] is not None else "", v[0]])
+                        round(v[2]) if v[2] is not None else "", v[0], fmt(go) if go is not None else ""])
 
 
 def week(files):
@@ -147,6 +169,9 @@ def week(files):
             bad = [d for d in diff if d * sign >= OFF]
             if bad:
                 put(len(bad), len(ok), f"{run} {sched} {name}：比表定{word}約 {abs(sorted(bad)[len(bad) // 2]):.0f} 分")
+        gone = [tmin(sched) - tmin(x["left"]) for x in ok if x.get("left") and tmin(sched) - tmin(x["left"]) >= SOON]
+        if gone:
+            put(len(gone), len(ok), f"{run} {sched} {name}：表定前約 {sorted(gone)[len(gone) // 2]:.0f} 分就開走")
     runs = defaultdict(dict)
     for x in rows:
         if x["state"] != "未滿":
