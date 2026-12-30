@@ -1,12 +1,12 @@
 name: track-week
 # 左營垃圾車路線核對，只跑 2026-12-30 到 2027-01-04，之後自己不動。
 # 原始位置只放在暫存檔，做完「每站幾點到」小表就刪，不寫進倉庫，也不印在執行紀錄裡。
-# GitHub 的定時會晚到或漏掉（12-30 早上就沒跑），所以每段多排幾個開始時間；
+# GitHub 的定時會晚到或漏掉（12-30 早上晚了約 4 小時），所以每段多排幾個開始時間；
 # 已經在跑的時候，多出來的會排隊，輪到時若已過時段就直接結束，不會重複取樣。
 on:
   schedule:
-    - cron: "7,37 20-23 * * *"      # 早上段：台北 04:07 起，等到 06:50
-    - cron: "11,41 4-8 * * *"       # 傍晚段：台北 12:11 起，等到 15:40
+    - cron: "7 17-22 * * *"         # 早上段：台北 01:07 起每小時一次，等到 06:50
+    - cron: "11 1-7 * * *"          # 傍晚段：台北 09:11 起每小時一次，等到 15:40
   workflow_dispatch:
     inputs:
       part:
@@ -19,7 +19,7 @@ permissions:
   contents: read
   actions: write      # 只用來刪這次執行自己的暫存檔
 concurrency:
-  group: track-week
+  group: track-week-${{ github.event.schedule || github.event.inputs.part || 'test' }}
   cancel-in-progress: false
 env:
   TRACK_SRC: https://www.opendata.vip/tool/garbageNowApi/%E9%AB%98%E9%9B%84%E5%B8%82
@@ -38,7 +38,7 @@ jobs:
       - id: p
         env:
           TEST: ${{ github.event.inputs.test }}
-          PART: ${{ github.event.inputs.part }}
+          PART: ${{ github.event.schedule == '7 17-22 * * *' && 'am' || github.event.schedule == '11 1-7 * * *' && 'pm' || github.event.inputs.part }}
         run: |
           export TZ=Asia/Taipei
           day=$(date +%F); now=$(date +%H:%M); wd=$(date +%u); two=no; go=yes
@@ -57,7 +57,7 @@ jobs:
           fi
           for k in go day win start mid end two; do echo "$k=${!k}" | tee -a "$GITHUB_OUTPUT"; done
           echo "PLAN,$day,$now,$start-$end,$go"
-  wait:      # 單一工作最長 6 小時，等待另外算
+  wait:      # 單一工作最長 6 小時，所以等待拆成兩段
     needs: plan
     if: needs.plan.outputs.go == 'yes' && github.event.inputs.test == ''
     runs-on: ubuntu-latest
@@ -67,9 +67,22 @@ jobs:
     steps:
       - run: |
           left=$(( $(TZ=Asia/Taipei date -d "$START" +%s) - $(date +%s) - 180 ))
-          [ "$left" -gt 0 ] && sleep "$left" || true
-  a:
+          [ "$left" -gt 19800 ] && left=19800
+          if [ "$left" -gt 0 ]; then echo "sleep $left"; sleep "$left"; fi
+  wait2:
     needs: [plan, wait]
+    if: needs.plan.outputs.go == 'yes' && github.event.inputs.test == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      START: ${{ needs.plan.outputs.start }}
+    steps:
+      - run: |
+          left=$(( $(TZ=Asia/Taipei date -d "$START" +%s) - $(date +%s) - 180 ))
+          [ "$left" -gt 19800 ] && left=19800
+          if [ "$left" -gt 0 ]; then echo "sleep $left"; sleep "$left"; fi
+  a:
+    needs: [plan, wait2]
     if: ${{ !cancelled() && needs.plan.outputs.go == 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
