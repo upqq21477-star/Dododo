@@ -3,6 +3,7 @@ name: track-week
 # 原始位置只放在暫存檔，做完「每站幾點到」小表就刪，不寫進倉庫，也不印在執行紀錄裡。
 # GitHub 的定時會晚到或漏掉（12-30 早上晚了約 4 小時），所以每段多排幾個開始時間；
 # 已經在跑的時候，多出來的會排隊，輪到時若已過時段就直接結束，不會重複取樣。
+# 定時實測晚 5～8 小時，所以主要靠接力：傍晚段做完開隔天早上段，早上段做完開當天傍晚段；定時只是備援。
 on:
   schedule:
     - cron: "7 17-22 * * *"         # 早上段：台北 01:07 起每小時一次，等到 06:50
@@ -19,7 +20,7 @@ permissions:
   contents: read
   actions: write      # 只用來刪這次執行自己的暫存檔
 concurrency:
-  group: track-week-${{ github.event.schedule || github.event.inputs.part || 'test' }}
+  group: track-week-${{ github.event.schedule == '11 1-7 * * *' && 'pm' || github.event.schedule && 'am' || github.event.inputs.part || 'test' }}
   cancel-in-progress: false
 env:
   TRACK_SRC: https://www.opendata.vip/tool/garbageNowApi/%E9%AB%98%E9%9B%84%E5%B8%82
@@ -38,6 +39,7 @@ jobs:
       - id: p
         env:
           TEST: ${{ github.event.inputs.test }}
+          EVENT: ${{ github.event_name }}
           PART: ${{ github.event.schedule == '7 17-22 * * *' && 'am' || github.event.schedule == '11 1-7 * * *' && 'pm' || github.event.inputs.part }}
         run: |
           export TZ=Asia/Taipei
@@ -47,6 +49,8 @@ jobs:
             start=$now; end=$(date -d "+$((TEST + 1)) min" +%H:%M); mid=$end; win=00:00-23:59
           elif [ "$PART" = am ] || { [ "$PART" != pm ] && [[ "$now" < 12:00 ]]; }; then
             start=06:50; end=09:45; mid=$end; win=06:50-12:00
+            # 接力：前一晚 20 點後開的早上段，算隔天的
+            if [ "$EVENT" = workflow_dispatch ] && ! [[ "$now" < 20:00 ]]; then day=$(date -d tomorrow +%F); now=00:00; fi
           else
             start=15:40; mid=19:00; end=22:15; win=15:40-22:15; two=yes
             case $wd in 3|7) go=no;; esac
@@ -63,7 +67,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     env:
-      START: ${{ needs.plan.outputs.start }}
+      START: ${{ needs.plan.outputs.day }} ${{ needs.plan.outputs.start }}
     steps:
       - run: |
           left=$(( $(TZ=Asia/Taipei date -d "$START" +%s) - $(date +%s) - 180 ))
@@ -75,7 +79,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 355
     env:
-      START: ${{ needs.plan.outputs.start }}
+      START: ${{ needs.plan.outputs.day }} ${{ needs.plan.outputs.start }}
     steps:
       - run: |
           left=$(( $(TZ=Asia/Taipei date -d "$START" +%s) - $(date +%s) - 180 ))
@@ -133,3 +137,12 @@ jobs:
           gh api "$RUN" --jq '.artifacts[] | select(.name | startswith("raw-")) | .id' |
             while read -r id; do gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id"; done
           echo "RAW-LEFT,$(gh api "$RUN" --jq '[.artifacts[] | select(.name | startswith("raw-"))] | length')"
+  next:      # 接力開下一段；日期超過 1-4 時 plan 會自己擋掉
+    needs: [plan, table]
+    if: ${{ !cancelled() && needs.plan.outputs.go == 'yes' && github.event.inputs.test == '' }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PART: ${{ needs.plan.outputs.two == 'yes' && 'am' || 'pm' }}
+    steps:
+      - run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/track-week.yml/dispatches" -f ref=main -f "inputs[part]=$PART"
