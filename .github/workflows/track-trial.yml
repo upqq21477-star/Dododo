@@ -1,0 +1,26 @@
+name: track-trial
+# 試跑：每分鐘抓一次左營垃圾車位置，留在執行紀錄裡給人比對。
+on:
+  push:
+    branches: [claude/project-thread-mq9vt1]
+    paths: [.github/workflows/track-trial.yml]
+permissions:
+  contents: read
+concurrency:
+  group: track
+  cancel-in-progress: true
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    strategy:
+      fail-fast: true
+      max-parallel: 1
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7]
+    env:
+      TRACK_SRC: https://www.opendata.vip/tool/garbageNowApi/%E9%AB%98%E9%9B%84%E5%B8%82
+      TRACK_MINUTES: ${{ matrix.part == 1 && '12' || '58' }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/track_sample.py
