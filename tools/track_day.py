@@ -150,6 +150,18 @@ def week(files):
             off.add(d)
             print(f"！{d[5:]} 幾乎整天沒看到車，可能停收，不拿來算錯")
     rows = [x for x in rows if x["day"] not in off]
+    # 同一台車同一時間只能跑一趟：時段重疊又都算到它時，留到站多的那趟，另一趟不拿來算錯
+    span = defaultdict(list)
+    for x in rows:
+        if x["car"]:
+            span[x["day"], x["car"], x["run"]].append(x)
+    got = {k: (tmin(min(v, key=lambda x: x["sched"])["sched"]), tmin(max(v, key=lambda x: x["sched"])["sched"]),
+               sum(x["state"] == "到" and bool(x["at"]) and abs(tmin(x["at"]) - tmin(x["sched"])) < OFF for x in v)) for k, v in span.items()}
+    lose = {(k[0], k[2]) for k, v in got.items() for q, w in got.items()
+            if k[:2] == q[:2] and k[2] != q[2] and v[0] <= w[1] and w[0] <= v[1] and v[2] < w[2]}
+    for d, run in sorted(lose):
+        print(f"！{d[5:]} {run}：那台車同時在跑別趟，這趟算沒看到車")
+    rows = [dict(x, car="", at="", m="", state="沒車", left="") if (x["day"], x["run"]) in lose else x for x in rows]
     sure, watch = [], []
 
     def put(n, total, text):
